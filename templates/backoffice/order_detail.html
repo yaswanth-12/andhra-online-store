@@ -119,6 +119,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+{{ site.map_tiles_config|json_script:"map-tiles" }}<script src="{% static 'js/map-tiles.js' %}"></script>
 <script>
 (function () {
   // Show only the fields that apply to the chosen status.
@@ -133,7 +134,7 @@
   var lat = parseFloat(el.dataset.lat || el.dataset.pinLat), lng = parseFloat(el.dataset.lng || el.dataset.pinLng);
   if (isNaN(lat)) { el.textContent = "No location yet."; return; }
   var map = L.map(el).setView([lat, lng], 15);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  storeTiles(map);
   var m = L.marker([lat, lng], { draggable: true }).addTo(map);
   m.on("dragend", function () { var p = m.getLatLng(); document.getElementById("lat").value = p.lat.toFixed(6); document.getElementById("lng").value = p.lng.toFixed(6); });
   if (el.dataset.pinLat) L.circle([parseFloat(el.dataset.pinLat), parseFloat(el.dataset.pinLng)], { radius: 300, color: "#7A1F1F", fill: false }).addTo(map);

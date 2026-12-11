@@ -48,6 +48,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+{{ site.map_tiles_config|json_script:"map-tiles" }}<script src="{% static 'js/map-tiles.js' %}"></script>
 <script>
 (function () {
   var el = document.getElementById("route-map");
@@ -55,7 +56,7 @@
   var stops = JSON.parse(document.getElementById("route-stops").textContent);
   var store = [parseFloat(el.dataset.storeLat), parseFloat(el.dataset.storeLng)];
   var map = L.map(el);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  storeTiles(map);
   var path = [store];
   L.marker(store, { icon: L.divIcon({ className: "", html: '<div class="stop-icon" style="background:#2B2B2B;width:26px;height:26px">S</div>', iconSize: [26, 26] }) }).addTo(map).bindTooltip("Central store");
   stops.forEach(function (s) {

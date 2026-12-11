@@ -71,7 +71,33 @@ class SiteSettings(models.Model):
         default=9, help_text="Map services limit stops per navigation link; longer routes are split into legs."
     )
 
+    MAP_TILE_CHOICES = [
+        ("osm", "OpenStreetMap standard (free, light use only, no key)"),
+        ("carto_voyager", "CARTO Voyager (free key, MAP_TILES_API_KEY)"),
+        ("carto_light", "CARTO Positron, light grey (free key, MAP_TILES_API_KEY)"),
+        ("maptiler_streets", "MapTiler Streets (key, MAP_TILES_API_KEY)"),
+        ("esri_street", "Esri World Street Map (no key for development; ArcGIS account for production)"),
+        ("custom", "Custom tile URL (fill in the two fields below)"),
+    ]
+    map_tiles = models.CharField(
+        "Map background", max_length=20, choices=MAP_TILE_CHOICES, default="osm",
+        help_text="Background tiles for the order, route and order-detail maps. Keyed providers fall back to OpenStreetMap until the key is set.",
+    )
+    map_tiles_url = models.CharField(
+        "Custom tile URL", max_length=300, blank=True,
+        help_text="Leaflet URL template, e.g. https://tiles.example.com/{z}/{x}/{y}.png?key={key}. {key} is replaced with MAP_TILES_API_KEY.",
+    )
+    map_tiles_attribution = models.CharField(
+        "Custom tile attribution", max_length=300, blank=True,
+        help_text="Credit line the provider requires, e.g. &copy; OpenStreetMap contributors. Required by every provider's terms.",
+    )
+
     updated_at = models.DateTimeField(auto_now=True)
+
+    def map_tiles_config(self):
+        from .maptiles import tile_config
+
+        return tile_config(self)
 
     class Meta:
         verbose_name = "Site settings"

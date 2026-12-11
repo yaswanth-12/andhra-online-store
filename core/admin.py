@@ -14,6 +14,10 @@ class SiteSettingsAdmin(AuditedAdmin, admin.ModelAdmin):
                                        "express_enabled", "express_promise_days", "express_charge"]}),
         ("Orders and stock", {"fields": ["pending_order_expiry_minutes", "cancellation_window_hours", "return_window_days",
                                          "low_stock_threshold", "near_expiry_days"]}),
+        ("Notify list", {"fields": ["notify_auto_send"]}),
+        ("Maps and routes", {"fields": ["map_tiles", "map_tiles_url", "map_tiles_attribution", "geocoder",
+                                        "geocode_max_distance_km", "route_avg_speed_kmph", "route_minutes_per_stop",
+                                        "nav_max_stops_per_link"]}),
     ]
 
     def has_add_permission(self, request):

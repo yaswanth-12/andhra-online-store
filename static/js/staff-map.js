@@ -4,7 +4,7 @@
   var el = document.getElementById("map");
   if (!el || typeof L === "undefined") return;
   var map = L.map(el).setView([parseFloat(el.dataset.storeLat), parseFloat(el.dataset.storeLng)], 12);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  storeTiles(map);
   L.marker([parseFloat(el.dataset.storeLat), parseFloat(el.dataset.storeLng)], {
     icon: L.divIcon({ className: "", html: '<div class="stop-icon" style="background:#2B2B2B;width:26px;height:26px">S</div>', iconSize: [26, 26] })
   }).addTo(map).bindTooltip("Central store");

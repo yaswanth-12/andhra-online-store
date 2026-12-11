@@ -92,6 +92,34 @@ Scheduled jobs (`deploy/scheduler.sh` runs them in Docker; use cron elsewhere):
 | hourly | `manage.py refresh_priorities` | priority changes as due dates approach (B4.8) |
 | daily 02:30 IST | `deploy/backup.sh` | encrypted database and media backup (C3) |
 
+## Map tiles
+
+The order map, route pages and order detail use Leaflet with a background chosen in
+**Back office > Settings > Maps and routes > Map background**. Every option keeps the provider's
+required credit line in the corner of the map.
+
+| Option | Key | Notes |
+| --- | --- | --- |
+| OpenStreetMap standard (default) | none | Free for light use under the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). The site sends its origin as the Referer, which that policy requires. |
+| CARTO Voyager or Positron | free key | Free up to about 1 million tiles a month for commercial use. Get a key at [carto.com/basemaps](https://carto.com/basemaps/). |
+| MapTiler Streets | key | [maptiler.com](https://www.maptiler.com/cloud/), free tier then usage-based. |
+| Esri World Street Map | none for development | Needs an ArcGIS account for production use. |
+| Custom | optional | Any Leaflet URL template, e.g. Stadia, Thunderforest or a self-hosted tile server. |
+
+To use a keyed provider:
+
+1. Put the key in `.env` as `MAP_TILES_API_KEY=...` and restart the server. The key never goes in the database.
+2. In Settings choose the provider. For Custom, fill in the tile URL (write `{key}` where the key goes,
+   e.g. `https://tile.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey={key}`) and the attribution the provider asks for.
+3. If the key is missing, the map falls back to OpenStreetMap and logs a warning in the browser console.
+
+Google Maps tiles are not built in: Google's Map Tiles API needs a session token created on the
+server before tiles can be requested, so it is not a plain URL template. It can be added later if
+Google is chosen for open item 8.
+Google can still be used for address lookup (`geocoder = google`, `GOOGLE_MAPS_API_KEY`).
+If a privacy extension strips Referer headers, add an exception for `tile.openstreetmap.org`
+or pick another background.
+
 ## Apps
 
 | App | What it holds |
@@ -171,7 +199,8 @@ Everything below is a setting, so no code change is needed when the answers arri
 | --- | --- |
 | Launch PIN codes, delivery method, cut-off, working days | Back office > PIN codes, Settings, Holidays |
 | Perishable list and express charge | Category "perishable" flag, Settings |
-| Map provider (8) | Settings > geocoder: `centroid` (default, no cost), `nominatim` (free, low volume), `google` (needs `GOOGLE_MAPS_API_KEY`) |
+| Map background (8) | Settings > Maps and routes > Map background; see "Map tiles" below |
+| Address lookup (8) | Settings > geocoder: `centroid` (default, no cost), `nominatim` (free, low volume), `google` (needs `GOOGLE_MAPS_API_KEY`) |
 | Store address for routes | Settings > store latitude and longitude |
 | Brand assets (10, 11) | `static/img/`, colours in `static/css/site.css` `:root` |
 | FSSAI and GST (12) | Settings, then switch `PAYMENT_GATEWAY=razorpay` |

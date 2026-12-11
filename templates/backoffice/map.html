@@ -37,6 +37,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+{{ site.map_tiles_config|json_script:"map-tiles" }}<script src="{% static 'js/map-tiles.js' %}"></script>
 <script src="{% static 'vendor/markercluster/leaflet.markercluster.js' %}"></script>
 <script src="{% static 'js/staff-map.js' %}"></script>
 {% endblock %}

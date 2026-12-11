@@ -139,6 +139,14 @@ RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "")
 RAZORPAY_WEBHOOK_SECRET = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "")
 MOCK_WEBHOOK_SECRET = os.environ.get("MOCK_WEBHOOK_SECRET", "mock-webhook-secret")
 
+# Send only our origin (never the page path) to other sites. Map tile servers such as
+# OpenStreetMap's require a Referer, and Django's default "same-origin" sends none.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# Map background tiles (open item 8). The provider is chosen in back-office Settings;
+# keyed providers read their key from here so it stays out of the database.
+MAP_TILES_API_KEY = os.environ.get("MAP_TILES_API_KEY", "")
+
 # --- Security hardening for production (C3) ---
 if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
@@ -148,7 +156,6 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    SECURE_REFERRER_POLICY = "same-origin"
     X_FRAME_OPTIONS = "DENY"
 
 LOGGING = {
