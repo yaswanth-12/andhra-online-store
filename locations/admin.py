@@ -24,7 +24,7 @@ class PinGroupAdmin(AuditedAdmin, admin.ModelAdmin):
 
 
 @admin.register(NotifySignup)
-class NotifySignupAdmin(admin.ModelAdmin):
+class NotifySignupAdmin(AuditedAdmin, admin.ModelAdmin):
     list_display = ["pincode", "email", "phone", "consent", "created_at", "unsubscribed_at", "notified_at"]
     list_filter = ["pincode", "consent"]
     search_fields = ["email", "pincode"]

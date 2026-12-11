@@ -14,6 +14,7 @@ from locations.models import PinCode
 from logistics import priority as prio
 from logistics import routing
 from logistics.models import Route
+from orders import lifecycle
 from orders.models import Order, OrderStatus
 
 from .access import staff_perm
@@ -48,7 +49,7 @@ def order_json(o):
         "id": o.id, "number": o.number, "lat": float(o.latitude) if o.latitude is not None else None,
         "lng": float(o.longitude) if o.longitude is not None else None,
         "placed": timezone.localtime(o.placed_at).strftime("%d %b, %I:%M %p"),
-        "priority": o.priority or "", "priority_label": o.get_priority_display() if o.priority else "Not set",
+        "priority": o.priority or "", "priority_label": o.get_priority_display() if o.priority else "Set on confirmation",
         "colour": prio.COLOURS.get(o.priority or "", "#777"),
         "status": o.status, "status_label": o.get_status_display(),
         "items": [{"name": i.product_name, "pack": i.variant_label, "qty": i.quantity} for i in o.items.all()],
@@ -61,6 +62,8 @@ def order_json(o):
         "staff_id": o.assigned_staff_id, "needs_review": o.needs_review, "perishable": o.is_perishable,
         "due": o.due_date.strftime("%d %b") if o.due_date else "",
         "url": f"/staff/orders/{o.number}/",
+        # Status changes offered in the map panel (B4.9). Assigning goes through the staff picker.
+        "next": [{"value": s, "label": OrderStatus(s).label} for s in lifecycle.allowed_next(o) if s != OrderStatus.ASSIGNED],
     }
 
 

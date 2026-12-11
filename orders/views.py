@@ -191,6 +191,7 @@ def checkout(request):
             totals=totals, pinfo=delivery, contact={"email": data["email"], "phone": data["phone"]}, address=address,
             user=user, selected_pincode=selected.code, mismatch_confirmed=delivery.code != selected.code,
             slot=slot, express=data.get("express"), notes=data.get("notes", ""), payment_method=data["payment_method"],
+            cart=cart,
         )
     except services.CheckoutBlocked as e:
         ctx["blocked"] = str(e)

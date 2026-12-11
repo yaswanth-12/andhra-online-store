@@ -153,6 +153,8 @@ class Order(models.Model):
     # Lifecycle
     status = models.CharField(max_length=20, choices=OrderStatus.choices, default=OrderStatus.PLACED, db_index=True)
     payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.PENDING, db_index=True)
+    source_cart = models.ForeignKey("Cart", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                    help_text="Cart the order was placed from; emptied once payment is verified.")
     placed_at = models.DateTimeField(default=timezone.now)
     payment_expires_at = models.DateTimeField(null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)

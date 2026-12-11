@@ -117,9 +117,11 @@ def geocode_order(order, save=True):
             if dist > float(s.geocode_max_distance_km):
                 order.geocode_status = "far"
                 reasons.append(f"Located {dist:.1f} km from the centre of PIN code {pin.code}.")
-        if res.postcode and res.postcode[:6] != order.selected_pincode:
+        # Compare with the PIN code the order is delivered to. When the customer confirmed an address
+        # in a different PIN code at checkout (A2), that PIN code is the one they chose for delivery.
+        if res.postcode and res.postcode[:6] != pin.code:
             order.geocode_status = "pin_mismatch"
-            reasons.append(f"Map location is in PIN code {res.postcode}, but the customer selected {order.selected_pincode}.")
+            reasons.append(f"Map location is in PIN code {res.postcode[:6]}, but the order is for PIN code {pin.code}.")
     if save:
         order.save(update_fields=["latitude", "longitude", "geocoded_pincode", "geocode_status", "geocode_distance_km"])
         for r in reasons:

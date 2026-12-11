@@ -28,9 +28,12 @@
 </div>
 <section class="card table-wrap" style="margin-top:1rem">
   <h2>Stops in visit order</h2>
+  {% if can_edit %}<p class="small muted no-print">Drag a row by its handle to change the visit order, or use the arrows. The new order is saved straight away.</p>
+  <form method="post" action="{% url 'backoffice:route_update' route.pk %}" data-reorder-form hidden>{% csrf_token %}<input type="hidden" name="action" value="reorder"><input type="hidden" name="sequence"></form>{% endif %}
   <table class="simple">
-    <thead><tr><th>#</th><th>Order</th><th>Customer</th><th>Phone</th><th>Address</th><th>Items</th><th>Notes</th><th class="num">km</th>{% if can_edit %}<th class="no-print">Move</th>{% endif %}</tr></thead>
-    <tbody>{% for r in rows %}<tr>
+    <thead><tr>{% if can_edit %}<th class="no-print"><span class="visually-hidden">Drag</span></th>{% endif %}<th>#</th><th>Order</th><th>Customer</th><th>Phone</th><th>Address</th><th>Items</th><th>Notes</th><th class="num">km</th>{% if can_edit %}<th class="no-print">Move</th>{% endif %}</tr></thead>
+    <tbody {% if can_edit %}data-sortable{% endif %}>{% for r in rows %}<tr data-order-id="{{ r.order.id }}">
+      {% if can_edit %}<td class="no-print"><span class="drag-handle" draggable="true" title="Drag to reorder" aria-hidden="true">&#8942;&#8942;</span></td>{% endif %}
       <td><strong>{{ r.seq }}</strong></td>
       <td><a href="{% url 'backoffice:order' r.order.number %}">{{ r.order.number }}</a><br>{% if r.order.priority %}<span class="prio {{ r.order.priority }}">{{ r.order.get_priority_display }}</span>{% endif %}<br><span class="small muted">{{ r.order.get_status_display }}</span></td>
       <td>{{ r.order.ship_name }}</td><td><a href="tel:{{ r.order.ship_phone }}">{{ r.order.ship_phone }}</a></td>
@@ -66,6 +69,33 @@
   });
   L.polyline(path, { color: "#7A1F1F", weight: 3, dashArray: "6 6" }).addTo(map);
   map.fitBounds(path, { padding: [30, 30] });
+})();
+</script>
+<script>
+(function () {
+  // Drag stops into a new order (B3 flowchart), then save with the same "reorder" action as the arrows.
+  var body = document.querySelector("[data-sortable]"), form = document.querySelector("[data-reorder-form]");
+  if (!body || !form) return;
+  var dragging = null;
+  function ids() { return [].map.call(body.querySelectorAll("tr[data-order-id]"), function (tr) { return tr.dataset.orderId; }).join(","); }
+  var original = ids();
+  body.addEventListener("dragstart", function (e) {
+    var row = e.target.closest("tr"); if (!row) return;
+    dragging = row; row.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", row.dataset.orderId);
+  });
+  body.addEventListener("dragover", function (e) {
+    if (!dragging) return; e.preventDefault();
+    var row = e.target.closest("tr"); if (!row || row === dragging) return;
+    var r = row.getBoundingClientRect();
+    body.insertBefore(dragging, e.clientY > r.top + r.height / 2 ? row.nextSibling : row);
+  });
+  body.addEventListener("dragend", function () {
+    if (!dragging) return; dragging.classList.remove("dragging"); dragging = null;
+    var now = ids(); if (now === original) return;
+    form.querySelector("[name=sequence]").value = now;
+    form.submit();
+  });
 })();
 </script>
 {% endblock %}

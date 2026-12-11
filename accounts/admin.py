@@ -27,4 +27,4 @@ class UserAdmin(AuditedAdmin, BaseUserAdmin):
     inlines = [AddressInline]
 
 
-admin.site.register(Favourite)
+admin.site.register(Favourite, type("FavouriteAdmin", (AuditedAdmin, admin.ModelAdmin), {}))

@@ -8,6 +8,8 @@ from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
+from django.db import transaction
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -27,10 +29,14 @@ def delivery_staff():
 
 
 def _filtered(request):
-    qs = Order.objects.exclude(status=OrderStatus.PLACED).select_related("pincode", "assigned_staff").prefetch_related("items")
+    qs = Order.objects.select_related("pincode", "assigned_staff").prefetch_related("items")
     f = request.GET
     if f.get("status"):
         qs = qs.filter(status=f["status"])
+    elif f.get("review") != "1":
+        # The default list is the work queue: orders still waiting for payment are shown only when
+        # "Placed" is picked, or when they are flagged for review (for example a rejected webhook).
+        qs = qs.exclude(status=OrderStatus.PLACED)
     if f.get("priority"):
         qs = qs.filter(priority=f["priority"])
     if f.get("city"):
@@ -60,7 +66,7 @@ def order_list(request):
     params = request.GET.copy()
     params.pop("page", None)
     return render(request, "backoffice/orders.html", {
-        "page": page, "statuses": [s for s in OrderStatus.choices if s[0] != "placed"], "priorities": Priority.choices,
+        "page": page, "statuses": [(k, "Placed (awaiting payment)" if k == "placed" else l) for k, l in OrderStatus.choices], "priorities": Priority.choices,
         "cities": Order.objects.values_list("pincode__city", flat=True).distinct().order_by("pincode__city"),
         "staff": delivery_staff(), "f": request.GET, "querystring": params.urlencode(),
         "latest": Order.objects.order_by("-updated_at").values_list("updated_at", flat=True).first(),
@@ -109,11 +115,16 @@ def order_detail(request, number):
 
 
 @require_POST
-@staff_perm("orders.manage_orders")
+@staff_perm("orders.manage_orders", "orders.change_customerrequest")
 def order_action(request, number):
     order = get_object_or_404(Order, number=number)
     action = request.POST.get("action")
     back = request.POST.get("next") or f"/staff/orders/{order.number}/"
+    # Support Staff answer cancellation and return requests (B1); everything else is order management.
+    if action != "request" and not request.user.has_perm("orders.manage_orders"):
+        raise PermissionDenied
+    if action == "request" and not request.user.has_perm("orders.change_customerrequest"):
+        raise PermissionDenied
     try:
         if action == "status":
             new = request.POST.get("status")
@@ -166,16 +177,18 @@ def order_action(request, number):
             audit.log("order.review_resolved", order, {"note": request.POST.get("note", "")}, user=request.user)
             messages.success(request, "Review flag cleared.")
         elif action == "request":
-            req = get_object_or_404(CustomerRequest, pk=request.POST.get("request_id"), order=order)
+            req = get_object_or_404(CustomerRequest, pk=request.POST.get("request_id"), order=order, status=CustomerRequest.OPEN)
             decision = request.POST.get("decision")
-            req.status = CustomerRequest.APPROVED if decision == "approve" else CustomerRequest.REJECTED
-            req.admin_note = request.POST.get("note", "")
-            req.resolved_at = timezone.now()
-            req.save()
-            audit.log("order.request", order, {"kind": req.kind, "decision": req.status}, user=request.user)
-            if req.status == CustomerRequest.APPROVED:
-                target = OrderStatus.CANCELLED if req.kind == CustomerRequest.CANCEL else OrderStatus.RETURNED
-                lifecycle.change_status(order, target, user=request.user, reason=f"Customer request: {req.reason}")
+            with transaction.atomic():
+                # Change the order first, so a request is never marked approved when the order could not move.
+                if decision == "approve":
+                    target = OrderStatus.CANCELLED if req.kind == CustomerRequest.CANCEL else OrderStatus.RETURNED
+                    lifecycle.change_status(order, target, user=request.user, reason=f"Customer request: {req.reason}")
+                req.status = CustomerRequest.APPROVED if decision == "approve" else CustomerRequest.REJECTED
+                req.admin_note = request.POST.get("note", "")
+                req.resolved_at = timezone.now()
+                req.save()
+                audit.log("order.request", order, {"kind": req.kind, "decision": req.status}, user=request.user)
             messages.success(request, f"Request {req.get_status_display().lower()}.")
         else:
             messages.error(request, "Unknown action.")

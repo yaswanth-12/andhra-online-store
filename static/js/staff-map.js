@@ -41,7 +41,13 @@
       '<input type="hidden" name="action" value="assign"><label class="small"><strong>Assign staff</strong></label>' +
       '<select name="staff">' + document.getElementById("mst").innerHTML.replace('value="">All', 'value="">None') + "</select>" +
       '<button class="btn btn-sm btn-secondary">Save assignment</button></form>' +
-      '<p class="small"><a href="' + o.url + '">Change status</a> on the full order page.</p>';
+      (o.next && o.next.length ?
+        '<form method="post" action="' + o.url + 'action/" class="stack" style="margin-top:.75rem">' +
+        '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrf + '"><input type="hidden" name="next" value="/staff/map/">' +
+        '<input type="hidden" name="action" value="status"><label class="small" for="pst"><strong>Change status</strong></label>' +
+        '<select id="pst" name="status">' + o.next.map(function (n) { return '<option value="' + esc(n.value) + '">' + esc(n.label) + "</option>"; }).join("") + "</select>" +
+        '<input type="text" name="reason" placeholder="Reason (required for Failed)" aria-label="Reason">' +
+        '<button class="btn btn-sm btn-primary">Update status</button></form>' : "");
     var s = panel.querySelector("select[name=staff]");
     if (s && o.staff_id) s.value = String(o.staff_id);
     panel.querySelector("[data-select]").addEventListener("click", function () {

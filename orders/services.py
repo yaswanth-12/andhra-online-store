@@ -24,7 +24,7 @@ class CheckoutBlocked(Exception):
 
 
 def create_order(*, totals, pinfo, contact, address, user=None, selected_pincode="", mismatch_confirmed=False,
-                 slot=None, express=False, notes="", payment_method=""):
+                 slot=None, express=False, notes="", payment_method="", cart=None):
     """Create a pending (not confirmed) order. Raises CheckoutBlocked."""
     if not pinfo.is_active:
         raise CheckoutBlocked(f"We cannot deliver to PIN code {pinfo.code} right now.")
@@ -35,6 +35,7 @@ def create_order(*, totals, pinfo, contact, address, user=None, selected_pincode
     s = SiteSettings.get()
     with transaction.atomic():
         order = Order.objects.create(
+            source_cart=cart,
             user=user if user and user.is_authenticated else None,
             email=contact["email"],
             phone=contact["phone"],
@@ -202,12 +203,29 @@ def mark_paid(order, attempt, *, actor="gateway webhook"):
             flag_for_review(order, "Payment arrived after the payment window expired. Re-check stock and serviceability.")
         if not order.pincode.is_active:
             flag_for_review(order, f"PIN code {order.pincode.code} is no longer active.")
-    if order.user_id:
-        from .models import CartItem
-
-        CartItem.objects.filter(cart__user_id=order.user_id, variant_id__in=order.items.values("variant_id")).delete()
+    _empty_paid_cart(order)
     emails.send_order_email(order, "confirmation")
     return order, True
+
+
+def _empty_paid_cart(order):
+    """Remove the paid items from the cart they came from, for guests and signed-in customers alike.
+
+    Only lines added before the order was placed are removed, so anything the customer added
+    while paying stays in the cart. A coupon used by this order is taken off the cart too.
+    """
+    from django.db.models import Q
+
+    from .models import Cart, CartItem
+
+    carts = Q(pk=order.source_cart_id) if order.source_cart_id else Q(pk__in=[])
+    if order.user_id:
+        carts |= Q(user_id=order.user_id)
+    cart_ids = list(Cart.objects.filter(carts).values_list("pk", flat=True))
+    CartItem.objects.filter(cart_id__in=cart_ids, variant_id__in=order.items.values("variant_id"),
+                            added_at__lte=order.placed_at).delete()
+    if order.coupon_code:
+        Cart.objects.filter(pk__in=cart_ids, coupon__code=order.coupon_code).update(coupon=None)
 
 
 # ---------------------------------------------------------------- stock (B4.6)

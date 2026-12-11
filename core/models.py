@@ -2,7 +2,11 @@ import datetime
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.validators import RegexValidator
 from django.db import models
+
+
+HEX = RegexValidator(r"^#[0-9A-Fa-f]{6}$", "Use a hex colour such as #7A1F1F.")
 
 
 class SiteSettings(models.Model):
@@ -92,7 +96,41 @@ class SiteSettings(models.Model):
         help_text="Credit line the provider requires, e.g. &copy; OpenStreetMap contributors. Required by every provider's terms.",
     )
 
+    # Brand (A3.11, open items 10 and 11). The palette is provisional, so it is a setting.
+    colour_primary = models.CharField("Primary (Deep Chilli Maroon)", max_length=7, default="#7A1F1F", validators=[HEX],
+                                      help_text="Header and primary buttons.")
+    colour_secondary = models.CharField("Secondary (Turmeric Gold)", max_length=7, default="#D9A404", validators=[HEX],
+                                        help_text="Highlights and offer badges. Never used for text on the page background.")
+    colour_accent = models.CharField("Accent (Curry Leaf Green)", max_length=7, default="#2F5D3A", validators=[HEX],
+                                     help_text="Success, in stock and veg indicator.")
+    colour_neutral = models.CharField("Neutral (Warm Cream)", max_length=7, default="#FFF8EC", validators=[HEX],
+                                      help_text="Page background and cards.")
+    colour_text = models.CharField("Text (Tamarind Brown)", max_length=7, default="#3B2A1E", validators=[HEX],
+                                   help_text="Body text and headings. Must reach 4.5:1 contrast on the neutral colour.")
+    colour_support = models.CharField("Support (Charcoal)", max_length=7, default="#2B2B2B", validators=[HEX],
+                                      help_text="Footer and secondary text.")
+    logo = models.ImageField(upload_to="brand/", blank=True, help_text="Square logo. Leave empty to use the built-in mark.")
+
     updated_at = models.DateTimeField(auto_now=True)
+
+    BRAND_DEFAULTS = {"colour_primary": "#7A1F1F", "colour_secondary": "#D9A404", "colour_accent": "#2F5D3A",
+                      "colour_neutral": "#FFF8EC", "colour_text": "#3B2A1E", "colour_support": "#2B2B2B"}
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        from .brand import contrast
+
+        if contrast(self.colour_text, self.colour_neutral) < 4.5:
+            raise ValidationError({"colour_text": "Text must reach a 4.5:1 contrast ratio on the neutral colour (WCAG 2.1 AA)."})
+        if contrast("#FFFFFF", self.colour_primary) < 4.5:
+            raise ValidationError({"colour_primary": "White button text must reach 4.5:1 contrast on the primary colour."})
+
+    def brand_css(self):
+        """CSS variables for any colour changed from the built-in palette; empty when nothing changed."""
+        from .brand import css_variables
+
+        return css_variables(self)
 
     def map_tiles_config(self):
         from .maptiles import tile_config

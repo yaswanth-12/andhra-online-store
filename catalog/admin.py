@@ -74,7 +74,15 @@ class StockMovementAdmin(admin.ModelAdmin):
     list_display = ["created_at", "batch", "quantity_change", "reason", "order", "created_by"]
     list_filter = ["reason"]
 
+    # Movements are written only by the inventory screen and the order lifecycle, so the
+    # batch quantities and the movement history can never disagree (B4.6).
+    def has_add_permission(self, request):
+        return False
+
     def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False
 
 

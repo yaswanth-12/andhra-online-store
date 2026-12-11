@@ -86,7 +86,7 @@
   {% if requests %}
   <section class="card"><h2>Customer requests</h2>
     {% for r in requests %}<div class="review"><strong>{{ r.get_kind_display }}</strong> · {{ r.get_status_display }} · <span class="small muted">{{ r.created_at|date:"d M, g:i A" }}</span><p>{{ r.reason }}</p>
-      {% if r.status == 'open' and perms.orders.manage_orders %}<form method="post" action="{% url 'backoffice:order_action' order.number %}" class="row">{% csrf_token %}<input type="hidden" name="action" value="request"><input type="hidden" name="request_id" value="{{ r.pk }}"><input type="text" name="note" placeholder="Note to customer" style="width:auto"><button class="btn btn-sm btn-primary" name="decision" value="approve">Approve</button><button class="btn btn-sm btn-secondary" name="decision" value="reject">Reject</button></form>{% endif %}
+      {% if r.status == 'open' and perms.orders.change_customerrequest %}<form method="post" action="{% url 'backoffice:order_action' order.number %}" class="row">{% csrf_token %}<input type="hidden" name="action" value="request"><input type="hidden" name="request_id" value="{{ r.pk }}"><input type="text" name="note" placeholder="Note to customer" style="width:auto"><button class="btn btn-sm btn-primary" name="decision" value="approve">Approve</button><button class="btn btn-sm btn-secondary" name="decision" value="reject">Reject</button></form>{% endif %}
       {% if r.admin_note %}<p class="small">Note: {{ r.admin_note }}</p>{% endif %}</div>{% endfor %}
   </section>
   {% endif %}

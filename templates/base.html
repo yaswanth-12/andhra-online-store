@@ -6,11 +6,11 @@
   <title>{% block title %}{{ site.store_name }}: Andhra snacks, pickles and essentials{% endblock %}</title>
   <meta name="description" content="{% block description %}Homemade Andhra snacks, pickles, dal, rice and spices delivered in Hyderabad and Vijayawada.{% endblock %}">
   <meta name="theme-color" content="#7A1F1F">
-  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="icon" href="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/logo.svg' %}{% endif %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">{% with css=site.brand_css %}{% if css %}<style>{{ css|safe }}</style>{% endif %}{% endwith %}
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -19,7 +19,7 @@
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="{% url 'core:home' %}">
-      <img src="{% static 'img/logo.svg' %}" alt="" width="40" height="40">
+      <img src="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/logo.svg' %}{% endif %}" alt="" width="40" height="40">
       <span class="brand-name">{{ site.store_name }}<small>Snacks · Pickles · Essentials</small></span>
     </a>
     <form class="search" action="{% url 'catalog:list' %}" method="get" role="search">

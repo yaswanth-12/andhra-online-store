@@ -432,3 +432,5 @@ input[type=date], input[type=time], input[type=datetime-local] { min-width: 0; }
 .picker-item.is-source .picker-area::after { content: " (copying from this one)"; font-size: .8rem; }
 .picker-code { font-weight: 800; }
 .pin-picker .picker-item[hidden] { display: none; }
+.drag-handle { cursor: grab; color: var(--brown-muted); font-size: 1.1rem; letter-spacing: -.3em; padding: .2rem .4rem; user-select: none; }
+tr.dragging { opacity: .5; background: var(--cream); }
