@@ -51,6 +51,7 @@ def create_order(*, totals, pinfo, contact, address, user=None, selected_pincode
             pin_mismatch_confirmed=mismatch_confirmed,
             latitude=address.get("latitude"),
             longitude=address.get("longitude"),
+            location_source="customer" if address.get("latitude") is not None else "",
             delivery_notes=notes,
             delivery_slot=slot,
             delivery_slot_label=slot.label if slot else "",

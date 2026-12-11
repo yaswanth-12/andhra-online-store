@@ -163,12 +163,14 @@ def order_action(request, number):
             order.latitude, order.longitude = lat.quantize(Decimal("0.000001")), lng.quantize(Decimal("0.000001"))
             order.location_corrected = True
             order.geocode_status = "manual"
-            order.save(update_fields=["latitude", "longitude", "location_corrected", "geocode_status", "updated_at"])
+            order.location_source = "staff"
+            order.save(update_fields=["latitude", "longitude", "location_corrected", "geocode_status", "location_source", "updated_at"])
             audit.log("order.location", order, {"from": before, "to": {"lat": str(lat), "lng": str(lng)}}, user=request.user)
             messages.success(request, "Map position updated.")
         elif action == "regeocode":
             from logistics.geo import geocode_order
 
+            order.location_source = ""  # look up the typed address, replacing any pin
             _, reasons = geocode_order(order)
             messages.info(request, "Geocoded. " + (" ".join(reasons) if reasons else "No problems found."))
         elif action == "resolve_review":

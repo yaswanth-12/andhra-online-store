@@ -1,5 +1,6 @@
-{% extends "base.html" %}{% load store %}
+{% extends "base.html" %}{% load store static %}
 {% block title %}Checkout · {{ site.store_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 {% block content %}
 <div class="container">
   <h1>Checkout</h1>
@@ -36,6 +37,7 @@
             </fieldset>
           {% endif %}
           <div class="address-new" data-new-address>
+            {% include "partials/location_picker.html" %}{{ form.latitude }}{{ form.longitude }}
             <div class="grid-2">{% include "partials/field.html" with field=form.full_name %}{% include "partials/field.html" with field=form.ship_phone %}</div>
             {% include "partials/field.html" with field=form.line1 %}
             {% include "partials/field.html" with field=form.line2 %}
@@ -82,3 +84,4 @@
   </form>
 </div>
 {% endblock %}
+{% block scripts %}{{ block.super }}{% include "partials/location_picker_assets.html" %}{% endblock %}

@@ -93,7 +93,7 @@
   {% endif %}
 
   <section class="card"><h2>Map position</h2>
-    <p class="small">Geocode: <strong>{{ order.geocode_status|default:"not run" }}</strong>{% if order.geocode_distance_km is not None %} · {{ order.geocode_distance_km }} km from PIN centre{% endif %}{% if order.geocoded_pincode %} · map PIN {{ order.geocoded_pincode }}{% endif %}{% if order.location_corrected %} · set by hand{% endif %}</p>
+    <p class="small">Position: <strong>{{ order.get_location_source_display|default:"Not set" }}</strong> · check: <strong>{{ order.geocode_status|default:"not run" }}</strong>{% if order.geocode_distance_km is not None %} · {{ order.geocode_distance_km }} km from PIN centre{% endif %}{% if order.geocoded_pincode %} · map PIN {{ order.geocoded_pincode }}{% endif %}{% if order.location_corrected %} · set by hand{% endif %}</p>
     <div id="order-map" class="route-map" style="height:260px;min-height:0" data-lat="{{ order.latitude|default_if_none:'' }}" data-lng="{{ order.longitude|default_if_none:'' }}" data-pin-lat="{{ order.pincode.centroid_lat|default_if_none:'' }}" data-pin-lng="{{ order.pincode.centroid_lng|default_if_none:'' }}"></div>
     {% if perms.orders.manage_orders %}
     <form method="post" action="{% url 'backoffice:order_action' order.number %}" class="row" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="location">
@@ -101,7 +101,7 @@
       <label class="visually-hidden" for="lng">Longitude</label><input id="lng" name="lng" type="text" value="{{ order.longitude|default_if_none:'' }}" style="width:9rem">
       <button class="btn btn-sm btn-secondary">Save position</button></form>
     <p class="small muted">Drag the pin or type coordinates to correct the delivery location.</p>
-    <form method="post" action="{% url 'backoffice:order_action' order.number %}">{% csrf_token %}<input type="hidden" name="action" value="regeocode"><button class="linklike small">Geocode the address again</button></form>
+    <form method="post" action="{% url 'backoffice:order_action' order.number %}">{% csrf_token %}<input type="hidden" name="action" value="regeocode"><button class="linklike small"{% if order.location_source == "customer" %} onclick="return confirm('Replace the customer\'s own map pin with a lookup of the typed address?')"{% endif %}>{% if order.location_source == "customer" %}Use the typed address instead of the customer's pin{% else %}Geocode the address again{% endif %}</button></form>
     {% endif %}
   </section>
 

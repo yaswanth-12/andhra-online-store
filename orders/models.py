@@ -179,6 +179,10 @@ class Order(models.Model):
 
     geocode_distance_km = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     geocoded_pincode = models.CharField(max_length=6, blank=True)
+    location_source = models.CharField(
+        max_length=20, blank=True,
+        choices=[("customer", "Customer's map pin"), ("geocoder", "Looked up from the address"), ("staff", "Set by staff")],
+        help_text="Where the delivery map position came from.")
     location_corrected = models.BooleanField(default=False, help_text="Pin position set by hand.")
 
     invoice_number = models.CharField(max_length=30, blank=True, db_index=True)

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import Favourite
 from core.utils import safe_next
 from locations.session import current_pin
-from orders.models import OrderItem, PaymentStatus
+from orders.models import OrderItem, OrderStatus
 
 from .models import Category, DietaryTag, Product, Review, SpiceLevel, Variant
 from .services import offers_for_products, offers_for_variants
@@ -133,9 +133,11 @@ def product_detail(request, slug):
         related += list(extra)
     reviews = [r for r in product.reviews.all() if r.is_approved]
     can_review = False
+    has_reviewed = False
     is_favourite = False
     if request.user.is_authenticated:
-        can_review = not any(r.user_id == request.user.id for r in product.reviews.all())
+        has_reviewed = any(r.user_id == request.user.id for r in product.reviews.all())
+        can_review = not has_reviewed and delivered_purchase(request.user, product)
         is_favourite = Favourite.objects.filter(user=request.user, product=product).exists()
 
     return render(request, "catalog/detail.html", {
@@ -147,14 +149,29 @@ def product_detail(request, slug):
         "related_offers": offers_for_products(related, pinfo),
         "reviews": reviews,
         "can_review": can_review,
+        "has_reviewed": has_reviewed,
         "is_favourite": is_favourite,
     })
+
+
+def delivered_purchase(user, product):
+    """True when this customer has received this product: reviews are only taken from them.
+    Guest orders placed with the account's email count too."""
+    if not user.is_authenticated:
+        return False
+    who = Q(order__user=user)
+    if user.email:
+        who |= Q(order__user__isnull=True, order__email__iexact=user.email)
+    return OrderItem.objects.filter(who, variant__product=product, order__status=OrderStatus.DELIVERED).exists()
 
 
 @login_required
 @require_POST
 def add_review(request, slug):
     product = get_object_or_404(Product.objects.visible(), slug=slug)
+    if not delivered_purchase(request.user, product):
+        messages.error(request, "You can review this product once an order with it has been delivered to you.")
+        return redirect(product.get_absolute_url() + "#reviews")
     try:
         rating = int(request.POST.get("rating", "0"))
     except ValueError:
@@ -162,16 +179,13 @@ def add_review(request, slug):
     if not 1 <= rating <= 5:
         messages.error(request, "Please choose a rating from 1 to 5.")
         return redirect(product.get_absolute_url() + "#reviews")
-    verified = OrderItem.objects.filter(
-        order__user=request.user, order__payment_status=PaymentStatus.PAID, variant__product=product
-    ).exists()
     Review.objects.update_or_create(
         product=product, user=request.user,
         defaults={
             "rating": rating,
             "title": request.POST.get("title", "")[:120],
             "body": request.POST.get("body", "")[:4000],
-            "is_verified_purchase": verified,
+            "is_verified_purchase": True,
         },
     )
     messages.success(request, "Thank you for your review.")

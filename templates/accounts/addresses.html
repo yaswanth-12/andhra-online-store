@@ -8,7 +8,7 @@
     {% for a in addresses %}
       <article class="card" style="margin-bottom:.75rem">
         <div class="spread"><strong>{{ a.label|default:a.full_name }}</strong>{% if a.is_default %}<span class="badge badge-green">Default</span>{% endif %}</div>
-        <p class="small" style="margin:.4rem 0">{{ a.full_name }}, {{ a.phone }}<br>{{ a.one_line }}</p>
+        <p class="small" style="margin:.4rem 0">{{ a.full_name }}, {{ a.phone }}<br>{{ a.one_line }}{% if a.latitude %}<br><span class="badge badge-green">Map pin saved</span>{% endif %}</p>
         <div class="row"><a class="small" href="{% url 'accounts:address_edit' a.pk %}">Edit</a>
           <form method="post" action="{% url 'accounts:address_delete' a.pk %}">{% csrf_token %}<button class="linklike small">Delete</button></form></div>
       </article>

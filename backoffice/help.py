@@ -51,8 +51,9 @@ HELP = {
             ("Refund", "Refunds part or all of the payment, for example for a damaged item."),
             ("Customer requests", "Cancellation or return requests from the customer. Approve moves the order for you; "
                                   "Reject keeps it as it is."),
-            ("Map position", "Where the order will be delivered. Drag the pin or type coordinates if it is wrong. "
-                             "Geocode again looks the address up afresh."),
+            ("Map position", "Where the order will be delivered. Position says where it came from: the customer's own map pin "
+                             "(most accurate), a lookup of the typed address, or staff. Drag the pin or type coordinates "
+                             "if it is wrong. Geocode again looks the typed address up afresh."),
             ("Packing slip and Invoice", "Printable slip for the packer, and the GST invoice for the customer."),
             ("History", "Every change, with time and who made it. Card and bank details are never stored."),
         ],

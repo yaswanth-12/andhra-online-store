@@ -2,6 +2,7 @@ from django import forms
 
 from accounts.models import normalize_phone, phone_validator
 from locations.models import DeliverySlot, pin_validator
+from logistics.geo import in_india
 
 from .payments import METHODS
 
@@ -21,6 +22,8 @@ class CheckoutForm(forms.Form):
     city = forms.CharField(max_length=60, required=False, widget=forms.TextInput(attrs={"autocomplete": "address-level2"}))
     state = forms.ChoiceField(choices=STATES, required=False)
     pincode = forms.CharField(label="PIN code", max_length=6, required=False, widget=forms.TextInput(attrs={"autocomplete": "postal-code", "inputmode": "numeric"}))
+    latitude = forms.DecimalField(required=False, max_digits=9, decimal_places=6, widget=forms.HiddenInput)
+    longitude = forms.DecimalField(required=False, max_digits=9, decimal_places=6, widget=forms.HiddenInput)
     save_address = forms.BooleanField(required=False, initial=True, label="Save this address to my account")
 
     confirm_pin_mismatch = forms.BooleanField(required=False)
@@ -84,6 +87,9 @@ class CheckoutForm(forms.Form):
                 "full_name": data["full_name"], "phone": data["ship_phone"], "line1": data["line1"], "line2": data.get("line2", ""),
                 "landmark": data.get("landmark", ""), "city": data["city"], "state": data["state"], "pincode": data["pincode"],
             }
+            lat, lng = data.get("latitude"), data.get("longitude")
+            if lat is not None and lng is not None and in_india(lat, lng):
+                data["address"].update(latitude=lat, longitude=lng)  # the customer's own map pin
         return data
 
 

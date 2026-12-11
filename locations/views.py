@@ -2,10 +2,11 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET, require_POST
 
 from .forms import CONSENT_TEXT, NotifyForm, PinForm
-from .models import NotifySignup
+from .models import NotifySignup, PinCode
 from .session import set_pin
 
 
@@ -70,3 +71,25 @@ def unsubscribe(request, token):
             signup.save(update_fields=["unsubscribed_at"])
         return render(request, "locations/unsubscribe.html", {"signup": signup, "done": True})
     return render(request, "locations/unsubscribe.html", {"signup": signup, "done": bool(signup.unsubscribed_at)})
+
+
+@require_GET
+def reverse_location(request):
+    """Address parts for a map pin, used to prefill the address form (customer "Use my location")."""
+    from django.core.cache import cache
+
+    from logistics.geo import in_india, reverse_geocode
+
+    lat, lng = request.GET.get("lat"), request.GET.get("lng")
+    if not in_india(lat, lng):
+        return JsonResponse({"error": "That location is outside India."}, status=400)
+    lat, lng = round(float(lat), 5), round(float(lng), 5)
+    key = f"revgeo:{lat:.4f}:{lng:.4f}"
+    data = cache.get(key)
+    if data is None:
+        data = reverse_geocode(lat, lng)
+        cache.set(key, data, 60 * 60 * 24)
+    pin = PinCode.objects.filter(code=data.get("pincode", "")).first()
+    data = dict(data, serviceable=bool(pin and pin.status == PinCode.ACTIVE),
+                pin_status=pin.get_status_display() if pin else "Not in our delivery area yet")
+    return JsonResponse(data)

@@ -198,7 +198,7 @@ def checkout(request):
         return render(request, "orders/checkout.html", ctx)
 
     if user and data.get("save_address") and (data.get("saved_address") or "new") == "new":
-        Address.objects.create(user=user, is_default=not user.addresses.exists(), **{k: v for k, v in address.items() if k not in ("latitude", "longitude")})
+        Address.objects.create(user=user, is_default=not user.addresses.exists(), **address)
     if user and not user.full_name and address.get("full_name"):
         user.full_name = address["full_name"]
         user.save(update_fields=["full_name"])

@@ -726,3 +726,128 @@ class OneRoutePerOrder(TestCase):
         # The rescheduled order can now go on a new route.
         self.client.post("/staff/routes/new/", {"method": "pin", "pincode": "500081"})
         self.assertEqual(a.route_stops.count(), 2)
+
+
+@override_settings(PAYMENT_GATEWAY="mock")
+class DeliveredOnlyReviews(TestCase):
+    def setUp(self):
+        from accounts.models import User
+
+        self.w = make_world()
+        self.cust = User.objects.create_user(email="buyer@example.com", password="x-Pass-1234", full_name="Buyer")
+        self.url = f"/p/{self.w['product'].slug}/"
+
+    def _review(self):
+        return self.client.post(f"{self.url}review/", {"rating": "5", "title": "Lovely", "body": "Tasty"}, follow=True)
+
+    def test_no_review_without_a_delivered_purchase(self):
+        from catalog.models import Review
+
+        self.client.force_login(self.cust)
+        page = self.client.get(self.url)
+        self.assertNotContains(page, "Write a review")
+        self.assertContains(page, "once an order with it has been delivered")
+        self._review()
+        self.assertFalse(Review.objects.exists())
+        # Bought and paid, but not delivered yet: still no.
+        o = paid_order(self.client, self.w, email="buyer@example.com")
+        o.user = self.cust
+        o.save(update_fields=["user"])
+        self._review()
+        self.assertFalse(Review.objects.exists())
+
+    def test_delivered_buyer_can_review_and_is_verified(self):
+        from catalog.models import Review
+
+        self.client.force_login(self.cust)
+        o = paid_order(self.client, self.w)
+        Order.objects.filter(pk=o.pk).update(user=self.cust, status=OrderStatus.DELIVERED)
+        self.assertContains(self.client.get(self.url), "Write a review")
+        self._review()
+        r = Review.objects.get()
+        self.assertTrue(r.is_verified_purchase)
+        self.assertNotContains(self.client.get(self.url), "Write a review")  # one review per customer
+
+    def test_other_products_cannot_be_reviewed(self):
+        from catalog.models import Product, Review, Variant
+
+        other = Product.objects.create(category=self.w["category"], name="Gongura", slug="gongura")
+        Variant.objects.create(product=other, label="250 g", weight_grams=250, sku="GON-250", price=Decimal("150"))
+        self.client.force_login(self.cust)
+        o = paid_order(self.client, self.w)
+        Order.objects.filter(pk=o.pk).update(user=self.cust, status=OrderStatus.DELIVERED)
+        self.client.post("/p/gongura/review/", {"rating": "4"})
+        self.assertFalse(Review.objects.filter(product=other).exists())
+
+
+@override_settings(PAYMENT_GATEWAY="mock")
+class CustomerMapPin(TestCase):
+    def setUp(self):
+        self.w = make_world()
+        p = self.w["active"]
+        p.centroid_lat, p.centroid_lng = Decimal("17.448"), Decimal("78.391")
+        p.save()
+
+    def test_pin_from_checkout_is_used_for_the_map_and_not_geocoded(self):
+        o = paid_order(self.client, self.w, latitude="17.449123", longitude="78.392456")
+        self.assertEqual((str(o.latitude), str(o.longitude)), ("17.449123", "78.392456"))
+        self.assertEqual(o.location_source, "customer")
+        self.assertEqual(o.geocode_status, "ok")
+        lifecycle.change_status(o, OrderStatus.CONFIRMED)
+        staff_user = staff("orders@example.com", "Order Manager")
+        self.client.force_login(staff_user)
+        pin = [x for x in self.client.get("/staff/map/data.json").json()["orders"] if x["number"] == o.number][0]
+        self.assertAlmostEqual(pin["lat"], 17.449123, places=5)
+
+    def test_far_pin_is_flagged_and_bad_pin_is_ignored(self):
+        far = paid_order(self.client, self.w, latitude="17.6", longitude="78.6")
+        self.assertEqual(far.geocode_status, "far")
+        self.assertTrue(far.needs_review)
+        outside = paid_order(self.client, self.w, latitude="51.5", longitude="-0.1")
+        self.assertNotEqual(outside.location_source, "customer")
+
+    def test_saved_address_keeps_its_pin_for_the_next_order(self):
+        from accounts.models import Address, User
+
+        u = User.objects.create_user(email="pinny@example.com", password="x-Pass-1234")
+        self.client.force_login(u)
+        paid_order(self.client, self.w, latitude="17.4491", longitude="78.3925", save_address="on")
+        a = Address.objects.get(user=u)
+        self.assertEqual(str(a.latitude), "17.449100")
+        o2 = paid_order(self.client, self.w, saved_address=str(a.pk))
+        self.assertEqual(o2.location_source, "customer")
+        self.assertEqual(str(o2.latitude), "17.449100")
+
+    def test_reverse_lookup_fills_area_city_and_pin(self):
+        r = self.client.get("/location/reverse/", {"lat": "17.4485", "lng": "78.3912"}).json()
+        self.assertEqual((r["pincode"], r["city"], r["line2"], r["state"]), ("500081", "Hyderabad", "Madhapur", "Telangana"))
+        self.assertTrue(r["serviceable"])
+        self.assertEqual(self.client.get("/location/reverse/", {"lat": "51", "lng": "0"}).status_code, 400)
+
+    def test_address_form_offers_current_location(self):
+        from accounts.models import User
+
+        self.client.force_login(User.objects.create_user(email="x@example.com", password="x-Pass-1234"))
+        page = self.client.get("/account/addresses/new/")
+        self.assertContains(page, "Use my current location")
+        self.assertContains(page, 'name="latitude"')
+
+
+class GuidesClosedByDefault(TestCase):
+    def test_guide_starts_closed(self):
+        from accounts.models import User
+
+        make_world()
+        self.client.force_login(User.objects.create_superuser(email="admin@example.com", password="x-Pass-1234"))
+        html = self.client.get("/staff/orders/").content.decode()
+        self.assertIn('<details class="page-help" data-help-key="orders">', html)
+
+
+class CheckoutOffersMapPin(TestCase):
+    def test_checkout_has_location_picker(self):
+        w = make_world()
+        self.client.post("/pincode/", {"pincode": "500081"})
+        self.client.post("/cart/add/", {"variant": w["variant"].id, "quantity": 1})
+        page = self.client.get("/checkout/")
+        self.assertContains(page, "Use my current location")
+        self.assertContains(page, 'name="latitude"')

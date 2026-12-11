@@ -460,3 +460,14 @@ tr.dragging { opacity: .5; background: var(--cream); }
 .panels-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .panels.align-start { align-items: start; }
 .panels.dense { grid-auto-flow: dense; }
+.review-note { margin-top: 1rem; padding: .75rem 1rem; background: var(--white); border: 1px dashed var(--line); border-radius: 10px; color: var(--brown-muted); font-size: .92rem; }
+/* Address form: "Use my current location" */
+.locate { border: 1.5px dashed var(--line); border-radius: 12px; padding: .8rem .9rem; margin: 0 0 1rem; background: #FFFCF6; }
+.locate-bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.locate-me { display: inline-flex; align-items: center; gap: .45rem; }
+.locate-status { margin: .55rem 0 0; }
+.locate-status.is-ok { color: var(--green); font-weight: 600; }
+.locate-status.is-warn { color: #8A5A00; font-weight: 600; }
+.locate-panel { margin-top: .7rem; }
+.locate-map { height: 260px; border-radius: 10px; border: 1px solid var(--line); z-index: 0; }
+.locate-foot { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-top: .35rem; color: var(--brown-muted); }

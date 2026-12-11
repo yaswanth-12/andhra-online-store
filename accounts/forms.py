@@ -94,14 +94,25 @@ class ProfileForm(forms.ModelForm):
 class AddressForm(forms.ModelForm):
     class Meta:
         model = Address
-        fields = ["label", "full_name", "phone", "line1", "line2", "landmark", "city", "state", "pincode", "is_default"]
-        widgets = {"state": forms.Select(choices=[("Telangana", "Telangana"), ("Andhra Pradesh", "Andhra Pradesh")])}
-        labels = {"is_default": "Make this my default address", "phone": "Mobile number"}
+        fields = ["label", "full_name", "phone", "line1", "line2", "landmark", "city", "state", "pincode", "is_default",
+                  "latitude", "longitude"]
+        widgets = {"state": forms.Select(choices=[("Telangana", "Telangana"), ("Andhra Pradesh", "Andhra Pradesh")]),
+                   "latitude": forms.HiddenInput, "longitude": forms.HiddenInput}
+        labels = {"is_default": "Make this my default address", "phone": "Mobile number", "pincode": "PIN code"}
 
     def clean_phone(self):
         p = normalize_phone(self.cleaned_data["phone"])
         phone_validator(p)
         return p
+
+    def clean(self):
+        data = super().clean()
+        from logistics.geo import in_india
+
+        if (data.get("latitude") is None) != (data.get("longitude") is None) or (
+                data.get("latitude") is not None and not in_india(data["latitude"], data["longitude"])):
+            data["latitude"] = data["longitude"] = None  # ignore a half or out-of-range pin; the address still saves
+        return data
 
     def clean_pincode(self):
         p = self.cleaned_data["pincode"].strip()
