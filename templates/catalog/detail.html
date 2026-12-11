@@ -92,9 +92,7 @@
           <div class="field"><label for="rb">Your review</label><textarea id="rb" name="body" rows="3"></textarea></div>
           <button class="btn btn-primary" type="submit">Post review</button>
         </form></details>
-    {% elif has_reviewed %}<p class="small muted">Thank you, you have reviewed this product.</p>
-    {% elif user.is_authenticated %}<p class="review-note">Reviews come only from customers who bought this product. You can write one once an order with it has been delivered to you.</p>
-    {% else %}<p class="review-note">Reviews come only from customers who bought this product. <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a> after your order is delivered to write one.</p>{% endif %}
+    {% endif %}
   </section>
 
   {% if related %}

@@ -746,7 +746,7 @@ class DeliveredOnlyReviews(TestCase):
         self.client.force_login(self.cust)
         page = self.client.get(self.url)
         self.assertNotContains(page, "Write a review")
-        self.assertContains(page, "once an order with it has been delivered")
+        self.assertNotContains(page, "review-note")
         self._review()
         self.assertFalse(Review.objects.exists())
         # Bought and paid, but not delivered yet: still no.

@@ -460,7 +460,6 @@ tr.dragging { opacity: .5; background: var(--cream); }
 .panels-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .panels.align-start { align-items: start; }
 .panels.dense { grid-auto-flow: dense; }
-.review-note { margin-top: 1rem; padding: .75rem 1rem; background: var(--white); border: 1px dashed var(--line); border-radius: 10px; color: var(--brown-muted); font-size: .92rem; }
 /* Address form: "Use my current location" */
 .locate { border: 1.5px dashed var(--line); border-radius: 12px; padding: .8rem .9rem; margin: 0 0 1rem; background: #FFFCF6; }
 .locate-bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
