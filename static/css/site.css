@@ -57,9 +57,13 @@ main { padding: 1.5rem 0 4rem; min-height: 60vh; }
 .brand img { width: 40px; height: 40px; }
 .brand-name { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.1; }
 .brand-name small { display: block; font-family: var(--font-body); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
-.search { grid-column: 1 / -1; order: 3; display: flex; }
-.search input { flex: 1; border: 0; border-radius: 999px 0 0 999px; padding: .6rem 1rem; font: inherit; background: var(--cream); color: var(--brown); min-width: 0; }
-.search button { border: 0; border-radius: 0 999px 999px 0; padding: 0 1rem; background: var(--gold); color: var(--brown); font-weight: 700; cursor: pointer; }
+/* Search: one pill-shaped control. The form draws the shape; the input and button fill it
+   edge to edge at the same height. Selectors are specific enough to beat the general input rule. */
+.search { grid-column: 1 / -1; order: 3; display: flex; align-items: stretch; height: 2.75rem; border-radius: 999px; overflow: hidden; background: var(--cream); border: 2px solid transparent; }
+.search:focus-within { border-color: var(--gold); }
+.search input[type=search] { flex: 1; height: 100%; margin: 0; border: 0; border-radius: 0; padding: 0 1rem; font: inherit; background: transparent; color: var(--brown); min-width: 0; outline: none; box-shadow: none; }
+.search button { flex: none; height: 100%; margin: 0; border: 0; border-radius: 0; padding: 0 1.25rem; background: var(--gold); color: var(--brown); font: inherit; font-weight: 700; cursor: pointer; }
+.search button:hover { background: #E8B420; }
 .header-actions { display: flex; gap: .35rem; align-items: center; justify-content: flex-end; }
 .header-link { color: var(--cream); text-decoration: none; padding: .45rem .6rem; border-radius: 10px; display: inline-flex; gap: .35rem; align-items: center; font-weight: 600; font-size: .95rem; background: none; border: 0; cursor: pointer; font-family: inherit; }
 .header-link:hover { background: rgba(255,255,255,.12); color: var(--white); }
@@ -199,7 +203,7 @@ dialog.pin-dialog::backdrop { background: rgba(43, 23, 15, .55); }
 
 /* ---------- Listing page ---------- */
 .listing { display: grid; gap: 1.5rem; }
-@media (min-width: 960px) { .listing { grid-template-columns: 260px 1fr; align-items: start; } }
+@media (min-width: 960px) { .listing { grid-template-columns: 300px 1fr; align-items: start; } }
 .filters { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; }
 .filters summary { font-weight: 800; cursor: pointer; font-family: var(--font-display); font-size: 1.15rem; }
 .filters fieldset { border: 0; padding: 0; margin: 1rem 0 0; }
@@ -207,6 +211,9 @@ dialog.pin-dialog::backdrop { background: rgba(43, 23, 15, .55); }
 .filters .check { font-size: .93rem; margin-bottom: .3rem; }
 .price-range { display: flex; gap: .4rem; align-items: center; }
 .toggle-available { background: var(--green-soft); border-radius: 10px; padding: .6rem .7rem; }
+.toggle-available .check { margin: 0; gap: .5rem; }
+.toggle-available .check strong, .toggle-available .check .small { white-space: nowrap; }
+.toggle-available .check .small { font-size: .8rem; }
 @media (min-width: 960px) { .filters { position: sticky; top: 140px; } }
 .toolbar { display: flex; justify-content: space-between; gap: 1rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
 .toolbar select { width: auto; }
