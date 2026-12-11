@@ -14,6 +14,8 @@ urlpatterns = [
     path("", include("catalog.urls")),
     path("", include("orders.urls")),
     path("account/", include("accounts.urls")),
+    path("staff/", include("backoffice.urls")),
+    path("", include("content.urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

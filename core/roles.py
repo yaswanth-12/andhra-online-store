@@ -11,24 +11,31 @@ ROLES = {
         "catalog.stockmovement": ("view", "add"), "catalog.review": ALL,
         "locations.pincode": ALL, "locations.pingroup": ALL, "locations.deliveryslot": ALL,
         "locations.notifysignup": VIEW, "core.stocklocation": VIEW,
+        "orders.view_dashboard": ("",), "content.banner": ALL, "content.post": ALL, "orders.coupon": ALL,
     },
     "Order Manager": {
         "orders.order": ("view", "change"), "orders.orderitem": VIEW, "orders.orderstatushistory": VIEW,
         "orders.paymentattempt": VIEW, "orders.customerrequest": ("view", "change"), "orders.webhookevent": VIEW,
         "locations.pincode": VIEW, "catalog.product": VIEW, "catalog.variant": VIEW, "catalog.stockbatch": VIEW,
+        "orders.view_dashboard": ("",), "orders.manage_orders": ("",), "orders.refund_order": ("",),
+        "orders.plan_routes": ("",), "orders.export_orders": ("",), "orders.refund": VIEW,
+        "logistics.route": ALL, "logistics.routestop": ALL, "accounts.user": VIEW,
     },
     "Delivery Staff": {
-        # Only assigned orders, through the delivery staff screens (B5, built in part 2).
+        # Only assigned orders and routes, through the delivery screens (B5).
+        "orders.deliver_orders": ("",),
     },
     "Support Staff": {
         "orders.order": ("view", "change"), "orders.orderitem": VIEW, "orders.orderstatushistory": VIEW,
         "orders.customerrequest": ("view", "change"), "accounts.user": VIEW, "accounts.address": VIEW,
         "catalog.product": VIEW, "catalog.variant": VIEW, "locations.pincode": VIEW,
+        "orders.view_dashboard": ("",),
     },
     "Accountant or Viewer": {
         "orders.order": VIEW, "orders.orderitem": VIEW, "orders.paymentattempt": VIEW, "orders.coupon": VIEW,
         "orders.customerrequest": VIEW, "catalog.stockbatch": VIEW, "catalog.stockmovement": VIEW,
-        "core.auditlog": VIEW,
+        "core.auditlog": VIEW, "orders.refund": VIEW,
+        "orders.view_dashboard": ("",), "orders.view_reports": ("",), "orders.export_orders": ("",),
     },
 }
 
@@ -45,8 +52,12 @@ def sync_roles():
         for label, actions in spec.items():
             app, model = label.split(".")
             for act in actions:
-                p = Permission.objects.filter(content_type__app_label=app, codename=f"{act}_{model}").first()
+                codename = f"{act}_{model}" if act else model
+                p = Permission.objects.filter(content_type__app_label=app, codename=codename).first()
                 if p:
                     perms.append(p)
         group.permissions.set(perms)
     return list(ROLES)
+
+
+STAFF_ROLES = [r for r in ROLES if r != "Delivery Staff"]

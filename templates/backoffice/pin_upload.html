@@ -1,0 +1,11 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Bulk upload PIN codes{% endblock %}
+{% block content %}
+<h1>Bulk upload PIN codes</h1>
+<div class="card" style="max-width:820px">
+  <p>Upload a CSV file. Existing PIN codes are updated with the columns you include; new ones are created. Status is <code>active</code>, <code>coming_soon</code> or <code>inactive</code>; method is <code>own_staff</code> or <code>courier</code>; cut-off as <code>14:00</code>.</p>
+  <p class="small"><strong>Columns:</strong> <code>{{ csv_help }}</code></p>
+  <form method="post" enctype="multipart/form-data" class="row">{% csrf_token %}<input type="file" name="file" accept=".csv" required><button class="btn btn-primary btn-sm">Upload</button></form>
+  {% if results %}<div class="alert {% if results.errors %}alert-warning{% else %}alert-success{% endif %}" style="margin-top:1rem"><div>Created {{ results.created }}, updated {{ results.updated }}.{% if results.errors %}<ul>{% for e in results.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div></div>{% endif %}
+</div>
+{% endblock %}

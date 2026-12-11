@@ -1,0 +1,36 @@
+{% extends "backoffice/base.html" %}{% load store %}
+{% block title %}PIN codes{% endblock %}
+{% block content %}
+<div class="spread"><h1>PIN code register</h1>
+  {% if perms.locations.add_pincode %}<div class="toolbar-actions"><a class="btn btn-primary btn-sm" href="{% url 'backoffice:pin_new' %}">Add PIN code</a><a class="btn btn-secondary btn-sm" href="{% url 'backoffice:pin_upload' %}">Bulk upload CSV</a></div>{% endif %}</div>
+<form class="filters-bar" method="get"><div><label for="pq">Search</label><input id="pq" type="search" name="q" value="{{ q }}"></div>
+  <div><label for="ps">Status</label><select id="ps" name="status"><option value="">All</option>{% for k, l in statuses %}<option value="{{ k }}" {% if request.GET.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><button class="btn btn-sm btn-primary">Filter</button></form>
+<div class="card table-wrap"><table class="simple">
+  <thead><tr><th>PIN</th><th>Area</th><th>Group</th><th>Status</th><th class="num">Charge</th><th class="num">Free above</th><th>Days</th><th>Cut-off</th><th>Method</th><th>Slots</th><th class="num">Open orders</th><th class="num">Sign-ups</th></tr></thead>
+  <tbody>{% for p, n in rows %}<tr>
+    <td>{% if perms.locations.change_pincode %}<a href="{% url 'backoffice:pin_edit' p.pk %}"><strong>{{ p.code }}</strong></a>{% else %}<strong>{{ p.code }}</strong>{% endif %}</td>
+    <td>{{ p.area_name }}, {{ p.city }}</td><td>{{ p.group|default:"-" }}</td>
+    <td><span class="status-pill {% if p.status == 'active' %}paid{% elif p.status == 'inactive' %}cancelled{% else %}placed{% endif %}">{{ p.get_status_display }}</span></td>
+    <td class="num">{{ p.delivery_charge|inr }}</td><td class="num">{{ p.free_delivery_threshold|inr|default:"-" }}</td>
+    <td>{{ p.promise_days }}</td><td>{{ p.cutoff|time:"g:i A" }}</td><td>{{ p.get_delivery_method_display }}</td><td>{{ p.offers_slots|yesno:"Yes,No" }}</td>
+    <td class="num">{{ p.open_orders }}</td><td class="num">{% if n %}<a href="{% url 'backoffice:notify' %}">{{ n }}</a>{% else %}0{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="12" class="muted">No PIN codes.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if unknown_demand %}<section class="card" style="margin-top:1rem"><h2>Sign-ups for PIN codes not in the register</h2>
+  <p class="small">{% for code, n in unknown_demand %}<strong>{{ code }}</strong> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}</p></section>{% endif %}
+
+{% if perms.locations.change_pincode %}
+<section class="card" style="margin-top:1rem"><h2>Copy settings from one PIN code to others</h2>
+  <form method="post" action="{% url 'backoffice:pin_copy' %}" class="stack">{% csrf_token %}
+    <div class="grid-2">
+      <div class="field"><label for="src">Copy from</label><select id="src" name="source">{% for p in all_pins %}<option value="{{ p.pk }}">{{ p.code }} {{ p.area_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="tg">Copy to (hold Ctrl or Cmd to pick several)</label><select id="tg" name="targets" multiple size="6">{% for p in all_pins %}<option value="{{ p.pk }}">{{ p.code }} {{ p.area_name }}</option>{% endfor %}</select></div>
+    </div>
+    <p class="small">Always copies delivery charge, free-delivery threshold, delivery time, cut-off, method, slots setting and group.</p>
+    <label class="check"><input type="checkbox" name="include_slots" checked> <span>Also copy delivery slots</span></label>
+    <label class="check"><input type="checkbox" name="include_availability"> <span>Also copy product availability and PIN prices</span></label>
+    <label class="check"><input type="checkbox" name="include_status"> <span>Also copy the status</span></label>
+    <button class="btn btn-primary btn-sm">Copy settings</button>
+  </form></section>
+{% endif %}
+{% endblock %}

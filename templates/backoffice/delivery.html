@@ -1,0 +1,35 @@
+{% extends "backoffice/base.html" %}
+{% block title %}My deliveries{% endblock %}
+{% block content %}
+<div class="spread"><h1>My deliveries</h1><span class="small">Delivered today: <strong>{{ done_today }}</strong></span></div>
+{% if routes %}<p>{% for r in routes %}<a class="btn btn-secondary btn-sm" href="{% url 'backoffice:route' r.pk %}">Route: {{ r.name }} ({{ r.route_date|date:"d M" }})</a> {% endfor %}</p>{% endif %}
+{% for o in orders %}
+<article class="delivery-card">
+  <div class="spread"><strong>{% for st in o.route_stops.all %}Stop {{ st.sequence }} · {% endfor %}{{ o.number }}</strong><span class="status-pill {{ o.status }}">{{ o.get_status_display }}</span></div>
+  <p style="margin:.4rem 0"><strong>{{ o.ship_name }}</strong> · <a class="tel" href="tel:{{ o.ship_phone }}">{{ o.ship_phone }}</a><br>{{ o.address_one_line }}
+  {% if o.latitude %}<br><a href="https://www.google.com/maps/dir/?api=1&destination={{ o.latitude }},{{ o.longitude }}" target="_blank" rel="noopener">Directions</a>{% endif %}</p>
+  {% if o.delivery_slot_label %}<p class="small" style="margin:0"><strong>Slot:</strong> {{ o.delivery_slot_label }}</p>{% endif %}
+  {% if o.delivery_notes %}<p class="small" style="margin:0"><strong>Note:</strong> {{ o.delivery_notes }}</p>{% endif %}
+  <ul class="small">{% for i in o.items.all %}<li>{{ i.product_name }} {{ i.variant_label }} &times; {{ i.quantity }}</li>{% endfor %}</ul>
+  <form method="post" action="{% url 'backoffice:delivery_update' o.number %}" data-delivery-form>{% csrf_token %}
+    <label class="visually-hidden" for="reason-{{ o.pk }}">Reason</label>
+    <input id="reason-{{ o.pk }}" type="text" name="reason" placeholder="Reason (required if failed)">
+    <div class="actions">
+      <button class="btn btn-primary btn-sm" name="status" value="delivered">Delivered</button>
+      <button class="btn btn-secondary btn-sm" name="status" value="failed" data-needs-reason>Failed</button>
+      <button class="btn btn-secondary btn-sm" name="status" value="rescheduled">Reschedule</button>
+    </div>
+  </form>
+</article>
+{% empty %}<div class="card"><p>No deliveries assigned to you right now.</p></div>{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-delivery-form]").forEach(function (f) {
+  f.addEventListener("submit", function (e) {
+    var b = e.submitter;
+    if (b && b.hasAttribute("data-needs-reason") && !f.reason.value.trim()) { e.preventDefault(); f.reason.focus(); f.reason.setAttribute("aria-invalid", "true"); f.reason.placeholder = "Please enter why the delivery failed"; }
+  });
+});
+</script>
+{% endblock %}

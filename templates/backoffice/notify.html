@@ -1,0 +1,13 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Notify list{% endblock %}
+{% block content %}
+<h1>Notify list and serviceability requests</h1>
+<p class="small">Launch emails are sent {% if auto %}<strong>automatically</strong>{% else %}<strong>after an admin previews them</strong>{% endif %} when a PIN code becomes Active. Change this in Settings.</p>
+<div class="card table-wrap"><table class="simple">
+<thead><tr><th>PIN</th><th>Area</th><th>Status</th><th class="num">Subscribed</th><th class="num">Already emailed</th><th class="num">Searches</th><th></th></tr></thead>
+<tbody>{% for t in table %}<tr><td><strong>{{ t.code }}</strong></td><td>{% if t.pin %}{{ t.pin.area_name }}, {{ t.pin.city }}{% else %}<span class="muted">Not in register</span>{% endif %}</td>
+<td>{% if t.pin %}{{ t.pin.get_status_display }}{% else %}-{% endif %}</td><td class="num">{{ t.active }}</td><td class="num">{{ t.notified }}</td><td class="num">{{ t.searches }}</td>
+<td>{% if t.pin and perms.locations.change_pincode %}<a href="{% url 'backoffice:notify_preview' t.code %}">Preview email</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No sign-ups yet.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">Searches count visitors who entered a PIN code that was not Active at the time. Use this with sign-ups to decide which areas to open next.</p>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% autoescape off %}Good news! {{ site.store_name }} now delivers to {{ pin.area_name }}, {{ pin.city }} (PIN code {{ pin.code }}).
+
+Start shopping: {{ shop_url }}
+
+You are receiving this because you asked to be told when delivery starts in {{ pin.code }}.
+Unsubscribe: {{ unsubscribe_url }}{% endautoescape %}

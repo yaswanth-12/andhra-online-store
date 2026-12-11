@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Recipes · {{ site.store_name }}{% endblock %}
+{% block content %}<div class="container"><h1>Recipes and stories</h1>
+<div class="product-grid">{% for p in posts %}<article class="product-card"><div class="body"><p class="meta">{{ p.get_kind_display }}</p><h3><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h3><p class="small">{{ p.summary }}</p></div></article>{% empty %}<p>Coming soon.</p>{% endfor %}</div></div>{% endblock %}

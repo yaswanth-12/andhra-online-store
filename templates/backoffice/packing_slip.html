@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Packing slip</title>
+<style>body{font-family:Arial,sans-serif;color:#222;margin:20px}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}td,th{border:1px solid #999;padding:6px;text-align:left;font-size:13px}.slip{page-break-after:always;margin-bottom:30px}.box{border:2px solid #222;padding:10px;margin-top:10px;font-size:15px}@media print{button{display:none}}</style></head>
+<body><button onclick="window.print()">Print</button>
+{% for o in orders %}<div class="slip">
+  <h1>{{ site.store_name }} · Packing slip</h1>
+  <p>Order <strong>{{ o.number }}</strong> · {{ o.placed_at|date:"d M Y" }} · {% if o.priority %}Priority {{ o.get_priority_display }} · {% endif %}{% if o.due_date %}Due {{ o.due_date|date:"d M" }}{% endif %}</p>
+  <div class="box"><strong>{{ o.ship_name }}</strong> · {{ o.ship_phone }}<br>{{ o.address_one_line }}<br>PIN {{ o.pincode.code }} {{ o.pincode.area_name }}{% if o.delivery_slot_label %}<br>Slot: {{ o.delivery_slot_label }}{% endif %}{% if o.delivery_notes %}<br>Note: {{ o.delivery_notes }}{% endif %}</div>
+  <table><thead><tr><th>&#10003;</th><th>Item</th><th>Pack</th><th>SKU</th><th>Qty</th></tr></thead>
+  <tbody>{% for i in o.items.all %}<tr><td></td><td>{{ i.product_name }}{% if i.is_perishable %} (perishable){% endif %}</td><td>{{ i.variant_label }}</td><td>{{ i.sku }}</td><td>{{ i.quantity }}</td></tr>{% endfor %}</tbody></table>
+  <p>Total weight: {{ o.total_weight_grams }} g · Packed by: ____________</p>
+</div>{% endfor %}</body></html>

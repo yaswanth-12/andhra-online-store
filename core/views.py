@@ -1,6 +1,7 @@
 from django.shortcuts import render
 
 from catalog.models import Category, Product
+from content.models import Banner
 from catalog.services import offers_for_products
 from locations.session import current_pin
 
@@ -15,6 +16,7 @@ def home(request):
         "categories": Category.objects.all(),
         "featured": featured,
         "offers": offers_for_products(featured, pinfo),
+        "banners": Banner.objects.live()[:3],
     })
 
 

@@ -1,0 +1,13 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Launch email {{ pin.code }}{% endblock %}
+{% block content %}
+<h1>Launch email for {{ pin.code }} {{ pin.area_name }}</h1>
+<p>Status: <strong>{{ pin.get_status_display }}</strong> · <strong>{{ count }}</strong> subscriber(s) not yet emailed.</p>
+<p><strong>Subject:</strong> {{ subject }}</p>
+<iframe title="Email preview" srcdoc="{{ html }}" style="width:100%;max-width:640px;height:420px;border:1px solid #ccc;border-radius:8px;background:#fff"></iframe>
+<form method="post" style="margin-top:1rem">{% csrf_token %}
+  {% if pin.status == 'active' and count %}<button class="btn btn-primary">Send to {{ count }} subscriber(s)</button>{% elif pin.status != 'active' %}<p class="alert alert-warning">Set this PIN code to Active before sending.</p>{% else %}<p class="muted">Nobody is waiting for an email.</p>{% endif %}
+  <a href="{% url 'backoffice:notify' %}">Back</a>
+</form>
+<p class="small muted">Every email has a working unsubscribe link and every send is recorded in the audit log.</p>
+{% endblock %}

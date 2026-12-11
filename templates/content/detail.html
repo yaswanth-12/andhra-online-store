@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} · {{ site.store_name }}{% endblock %}
+{% block content %}<div class="narrow card stack"><p class="meta muted">{{ post.get_kind_display }} · {{ post.published_at|date:"d M Y" }}</p><h1>{{ post.title }}</h1>{% if post.image %}<img src="{{ post.image.url }}" alt="">{% endif %}{{ post.body|linebreaks }}
+{% if products %}<h2>Shop the ingredients</h2><ul>{% for pr in products %}<li><a href="{{ pr.get_absolute_url }}">{{ pr.name }}</a></li>{% endfor %}</ul>{% endif %}</div>{% endblock %}

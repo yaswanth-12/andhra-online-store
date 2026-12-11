@@ -14,6 +14,12 @@
     <img src="{% static 'img/placeholders/pickles-lifestyle.svg' %}" alt="A bowl of homemade pickle on a banana leaf" width="600" height="600">
   </section>
 
+  {% for b in banners %}
+  <a class="card spread" href="{{ b.link_url|default:'/shop/' }}" style="margin-top:1rem;text-decoration:none;border-left:6px solid var(--gold)">
+    <div>{% if b.campaign %}<span class="badge badge-gold">{{ b.campaign }}</span>{% endif %}<h2 style="margin:.3rem 0 0">{{ b.title }}</h2>{% if b.subtitle %}<p class="muted" style="margin:0">{{ b.subtitle }}</p>{% endif %}</div>
+    {% if b.image %}<img src="{{ b.image.url }}" alt="" style="max-height:120px;border-radius:10px">{% endif %}<span class="btn btn-primary btn-sm">{{ b.link_text }}</span>
+  </a>
+  {% endfor %}
   <div style="margin-top:1.5rem">{% include "partials/serviceability.html" %}</div>
 
   <section class="section" aria-labelledby="cat-h">

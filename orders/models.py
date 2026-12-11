@@ -175,12 +175,25 @@ class Order(models.Model):
     courier_tracking = models.CharField(max_length=80, blank=True)
     delivery_outcome_reason = models.TextField(blank=True)
 
+    geocode_distance_km = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    geocoded_pincode = models.CharField(max_length=6, blank=True)
+    location_corrected = models.BooleanField(default=False, help_text="Pin position set by hand (B4.11).")
+
     invoice_number = models.CharField(max_length=30, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-placed_at"]
+        permissions = [
+            ("view_dashboard", "Can view the back-office dashboard"),
+            ("manage_orders", "Can update order status, assign and print"),
+            ("refund_order", "Can refund orders through the gateway"),
+            ("plan_routes", "Can use the order map and plan routes"),
+            ("deliver_orders", "Can see assigned deliveries and update them"),
+            ("view_reports", "Can view reports"),
+            ("export_orders", "Can export order data"),
+        ]
 
     def __str__(self):
         return self.number
@@ -332,3 +345,28 @@ class CustomerRequest(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} for {self.order}"
+
+
+class Refund(models.Model):
+    """Refund through the payment gateway (B2, B4.7)."""
+
+    PENDING = "pending"
+    PROCESSED = "processed"
+    FAILED = "failed"
+    STATUS_CHOICES = [(PENDING, "Pending"), (PROCESSED, "Processed"), (FAILED, "Failed")]
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="refunds")
+    payment = models.ForeignKey(PaymentAttempt, null=True, on_delete=models.SET_NULL)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reason = models.CharField(max_length=255)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
+    gateway_refund_id = models.CharField(max_length=80, blank=True)
+    error = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Refund {self.amount} for {self.order}"

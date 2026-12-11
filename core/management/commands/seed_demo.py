@@ -117,6 +117,13 @@ PRODUCTS = [
      [("1 kg", 1000, "139", None)]),
 ]
 
+CENTROIDS = {
+    "500081": ("17.448300", "78.391500"), "500032": ("17.440100", "78.348900"), "500084": ("17.460000", "78.364000"),
+    "500033": ("17.432500", "78.407100"), "500034": ("17.415600", "78.434700"), "500072": ("17.484900", "78.413800"),
+    "500060": ("17.368800", "78.524700"), "500008": ("17.383300", "78.401100"), "520010": ("16.499600", "80.656000"),
+    "520008": ("16.492500", "80.664500"), "520001": ("16.517500", "80.611500"), "520002": ("16.512000", "80.629000"),
+}
+
 PINS = [
     # code, city, area, group, status, charge, free threshold, slots
     ("500081", "Hyderabad", "Madhapur", "Hyderabad West", "active", "40", "499", True),
@@ -157,6 +164,7 @@ class Command(BaseCommand):
             pin, _ = PinCode.objects.update_or_create(code=code, defaults={
                 "city": city, "area_name": area, "group": groups[gname], "status": status,
                 "delivery_charge": Decimal(charge), "free_delivery_threshold": Decimal(free), "offers_slots": slots,
+                "centroid_lat": Decimal(CENTROIDS[code][0]), "centroid_lng": Decimal(CENTROIDS[code][1]),
             })
             if slots and not pin.slots.exists():
                 DeliverySlot.objects.create(pincode=pin, label="Morning, 9 AM to 12 PM", start_time=datetime.time(9), end_time=datetime.time(12))
@@ -216,4 +224,17 @@ class Command(BaseCommand):
             pw = os.environ.get("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
             User.objects.create_superuser(email=email, password=pw, full_name="Store Admin")
             self.stdout.write(self.style.WARNING(f"Admin user {email} created with password: {pw}"))
+        from django.contrib.auth.models import Group
+
+        staff_pw = os.environ.get("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
+        for mail, name, role in [("orders@example.com", "Order Manager Demo", "Order Manager"),
+                                 ("products@example.com", "Product Manager Demo", "Product Manager"),
+                                 ("accounts@example.com", "Accountant Demo", "Accountant or Viewer"),
+                                 ("support@example.com", "Support Demo", "Support Staff"),
+                                 ("ravi.driver@example.com", "Ravi (delivery)", "Delivery Staff"),
+                                 ("lakshmi.driver@example.com", "Lakshmi (delivery)", "Delivery Staff")]:
+            if not User.objects.filter(email=mail).exists():
+                u = User.objects.create_user(email=mail, password=staff_pw, full_name=name, is_staff=True)
+                u.groups.add(Group.objects.get(name=role))
+                self.stdout.write(f"Staff user {mail} ({role}) password: {staff_pw}")
         self.stdout.write(self.style.SUCCESS("Demo data loaded. PIN codes, prices, GST rates and holidays are placeholders."))

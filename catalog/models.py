@@ -235,6 +235,9 @@ class StockBatch(models.Model):
     quantity = models.IntegerField(default=0)
     manufactured_on = models.DateField(null=True, blank=True)
     best_before = models.DateField(null=True, blank=True)
+    unit_cost = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, help_text="Cost per unit, for inventory valuation."
+    )
     received_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

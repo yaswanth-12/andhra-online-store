@@ -36,6 +36,9 @@ INSTALLED_APPS = [
     "catalog",
     "accounts",
     "orders",
+    "logistics",
+    "content",
+    "backoffice",
 ]
 
 MIDDLEWARE = [

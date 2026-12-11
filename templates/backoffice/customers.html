@@ -1,0 +1,11 @@
+{% extends "backoffice/base.html" %}{% load store %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<h1>Customers</h1>
+{% if open_requests %}<section class="card" style="margin-bottom:1rem"><h2>Open support requests</h2><ul>{% for r in open_requests %}<li><a href="{% url 'backoffice:order' r.order.number %}">{{ r.order.number }}</a>: {{ r.get_kind_display }} · {{ r.reason|truncatechars:80 }}</li>{% endfor %}</ul></section>{% endif %}
+<form class="filters-bar" method="get"><div><label for="cq">Search name, email or phone</label><input id="cq" type="search" name="q" value="{{ q }}"></div><button class="btn btn-sm btn-primary">Search</button></form>
+<div class="card table-wrap"><table class="simple"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>PIN</th><th class="num">Orders</th><th class="num">Spent</th><th>Joined</th></tr></thead>
+<tbody>{% for c in page.object_list %}<tr><td><a href="{% url 'backoffice:customer' c.pk %}">{{ c.full_name|default:"(no name)" }}</a></td><td>{{ c.email|default:"-" }}</td><td>{{ c.phone|default:"-" }}</td><td>{{ c.preferred_pincode }}</td><td class="num">{{ c.n_orders }}</td><td class="num">{{ c.spent|default:0|inr }}</td><td>{{ c.date_joined|date:"d M Y" }}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No customers.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">Access to customer data is recorded in the audit log.</p>
+{% endblock %}

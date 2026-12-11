@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from core.admin_mixins import AuditedAdmin
 
-from .models import Coupon, CustomerRequest, Order, OrderItem, OrderStatusHistory, PaymentAttempt, WebhookEvent
+from .models import Coupon, CustomerRequest, Order, OrderItem, OrderStatusHistory, PaymentAttempt, Refund, WebhookEvent
 
 
 class ItemInline(admin.TabularInline):
@@ -55,3 +55,9 @@ class WebhookEventAdmin(admin.ModelAdmin):
     list_display = ["received_at", "gateway", "event_type", "signature_valid", "processed", "result"]
     list_filter = ["gateway", "signature_valid", "processed"]
     readonly_fields = [f.name for f in WebhookEvent._meta.fields]
+
+
+@admin.register(Refund)
+class RefundAdmin(admin.ModelAdmin):
+    list_display = ["order", "amount", "status", "created_at", "created_by"]
+    readonly_fields = [f.name for f in Refund._meta.fields]

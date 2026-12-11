@@ -1,0 +1,43 @@
+{% extends "backoffice/base.html" %}{% load store %}
+{% block title %}Availability{% endblock %}
+{% block content %}
+<div class="spread"><h1>Product availability</h1>
+  <nav class="tabs"><a href="?by=group" aria-selected="{% if by == 'group' %}true{% else %}false{% endif %}">By PIN group</a><a href="?by=pin" aria-selected="{% if by == 'pin' %}true{% else %}false{% endif %}">By PIN code</a></nav></div>
+<p class="small">Each product has a default: <strong>available everywhere</strong> or <strong>only where switched on</strong>. Cells override the default. Click a cell to cycle Default &rarr; On &rarr; Off. A PIN code rule beats a PIN group rule. Pack-size rules and PIN prices are edited on the <a href="/backoffice/catalog/product/">product page</a>. Products with no stock are not deliverable anywhere, whatever this grid says.</p>
+<div class="card table-wrap">
+<table class="simple matrix" data-matrix data-by="{{ by }}" data-url="{% url 'backoffice:matrix_set' %}">
+  <thead><tr><th class="prod">Product</th><th>Default</th>{% for c in cols %}<th title="{{ c }}">{% if by == 'group' %}{{ c.name }}{% else %}{{ c.code }}<br><span class="small muted">{{ c.area_name }}</span>{% endif %}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in grid %}<tr>
+    <td class="prod">{{ row.product.name }}</td>
+    <td>{% if perms.catalog.change_product %}<form method="post" action="{% url 'backoffice:product_default' %}">{% csrf_token %}<input type="hidden" name="product" value="{{ row.product.pk }}"><input type="hidden" name="value" value="{{ row.product.available_everywhere|yesno:'0,1' }}"><button class="cell {{ row.product.available_everywhere|yesno:'on,off' }}" title="Click to change">{{ row.product.available_everywhere|yesno:"Everywhere,Opt-in" }}</button></form>{% else %}{{ row.product.available_everywhere|yesno:"Everywhere,Opt-in" }}{% endif %}</td>
+    {% for cell in row.cells %}<td><button type="button" class="cell {{ cell.state }} eff-{{ cell.effective|yesno:'on,off' }}" data-product="{{ row.product.pk }}" data-col="{{ cell.col.pk }}" data-state="{{ cell.state }}" {% if not can_edit %}disabled{% endif %}
+      aria-label="{{ row.product.name }} at {{ cell.col }}: {{ cell.state }}">{% if cell.state == 'default' %}{{ cell.effective|yesno:"(on),(off)" }}{% else %}{{ cell.state|title }}{% endif %}</button>{% if cell.price %}<br><span class="small">{{ cell.price|inr }}</span>{% endif %}</td>{% endfor %}
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var t = document.querySelector("[data-matrix]");
+  if (!t) return;
+  var csrf = document.cookie.split("; ").find(function (c) { return c.indexOf("csrftoken=") === 0; });
+  csrf = csrf ? csrf.split("=")[1] : "";
+  var next = { "default": "on", "on": "off", "off": "default" };
+  t.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-state]");
+    if (!b) return;
+    var state = next[b.dataset.state];
+    var body = new URLSearchParams({ by: t.dataset.by, product: b.dataset.product, col: b.dataset.col, state: state });
+    b.disabled = true;
+    fetch(t.dataset.url, { method: "POST", headers: { "X-CSRFToken": csrf, "Content-Type": "application/x-www-form-urlencoded" }, body: body })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        b.disabled = false;
+        if (!d.ok) return;
+        b.dataset.state = d.state;
+        b.className = "cell " + d.state + " eff-" + (d.effective ? "on" : "off");
+        b.textContent = d.state === "default" ? (d.effective ? "(on)" : "(off)") : d.state.charAt(0).toUpperCase() + d.state.slice(1);
+      }).catch(function () { b.disabled = false; });
+  });
+})();
+</script>
+{% endblock %}

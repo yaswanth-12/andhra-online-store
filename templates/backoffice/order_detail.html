@@ -1,0 +1,142 @@
+{% extends "backoffice/base.html" %}{% load static store %}
+{% block title %}Order {{ order.number }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block content %}
+<div class="spread">
+  <div><h1 style="margin:0">Order {{ order.number }}</h1>
+    <p class="small muted">Placed {{ order.placed_at|date:"d M Y, g:i A" }}{% if order.paid_at %} · Paid {{ order.paid_at|date:"d M, g:i A" }}{% endif %}{% if order.confirmed_at %} · Confirmed {{ order.confirmed_at|date:"d M, g:i A" }}{% endif %}</p></div>
+  <div class="toolbar-actions no-print">
+    <a class="btn btn-secondary btn-sm" href="{% url 'backoffice:packing_slip' order.number %}" target="_blank">Packing slip</a>
+    {% if order.invoice_number %}<a class="btn btn-secondary btn-sm" href="{% url 'backoffice:invoice' order.number %}" target="_blank">Invoice</a>{% endif %}
+  </div>
+</div>
+<div class="row" style="margin-bottom:1rem">
+  <span class="status-pill {{ order.status }}">{{ order.get_status_display }}</span>
+  <span class="badge badge-muted">Payment: {{ order.get_payment_status_display }}</span>
+  {% if order.priority %}<span class="prio {{ order.priority }}">{{ order.get_priority_display }}</span>{% endif %}
+  {% if order.due_date %}<span class="small">Due {{ order.due_date|date:"D d M" }}</span>{% endif %}
+  {% if order.is_express %}<span class="badge badge-gold">Express</span>{% endif %}
+  {% if order.is_perishable %}<span class="badge badge-muted">Perishable</span>{% endif %}
+</div>
+
+{% if order.needs_review %}
+<div class="alert alert-error"><div><strong>Flagged for review.</strong><br>{{ order.review_reason|linebreaksbr }}
+  {% if perms.orders.manage_orders %}<form method="post" action="{% url 'backoffice:order_action' order.number %}" class="row" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="resolve_review"><input type="text" name="note" placeholder="Note (optional)" style="width:auto"><button class="btn btn-sm btn-secondary">Mark reviewed</button></form>{% endif %}</div></div>
+{% endif %}
+
+<div class="panels">
+  <section class="card">
+    <h2>Items</h2>
+    <table class="simple"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
+      <tbody>{% for i in items %}<tr><td>{{ i.product_name }} <span class="muted small">{{ i.variant_label }} · {{ i.sku }}</span>{% if i.is_perishable %} <span class="badge badge-muted">Perishable</span>{% endif %}</td><td class="num">{{ i.quantity }}{% if i.free_quantity %} ({{ i.free_quantity }} free){% endif %}</td><td class="num">{{ i.line_total|inr }}</td></tr>{% endfor %}</tbody></table>
+    <div class="summary" style="margin-top:.75rem"><dl>
+      <dt>Items</dt><dd>{{ order.subtotal|inr }}</dd>
+      {% if order.discount_total %}<dt>Discount ({{ order.coupon_code }})</dt><dd>&minus;{{ order.discount_total|inr }}</dd>{% endif %}
+      <dt>Delivery</dt><dd>{{ order.delivery_charge|inr }}</dd>{% if order.express_charge %}<dt>Express</dt><dd>{{ order.express_charge|inr }}</dd>{% endif %}
+      <dt>GST</dt><dd>{{ order.gst_total|inr }}</dd><dt class="total">Total</dt><dd class="total">{{ order.grand_total|inr }}</dd></dl></div>
+    <p class="small muted">Total weight {{ order.total_weight_grams|floatformat:0 }} g</p>
+  </section>
+
+  <section class="card">
+    <h2>Customer and delivery</h2>
+    <p><strong>{{ order.ship_name }}</strong> · <a href="tel:{{ order.ship_phone }}">{{ order.ship_phone }}</a><br>{{ order.address_one_line }}<br>
+      <span class="small">PIN {{ order.pincode.code }}, {{ order.pincode.area_name }} ({{ order.pincode.get_status_display }}){% if order.pin_mismatch_confirmed %} · customer confirmed a different PIN from {{ order.selected_pincode }}{% endif %}</span></p>
+    <p class="small">Contact: {{ order.email }} · {{ order.phone }}{% if order.user %} · <a href="{% url 'backoffice:customer' order.user.pk %}">Customer profile</a>{% else %} · Guest{% endif %}</p>
+    {% if order.delivery_slot_label %}<p><strong>Slot:</strong> {{ order.delivery_slot_label }}</p>{% endif %}
+    {% if order.delivery_notes %}<p><strong>Instructions:</strong> {{ order.delivery_notes }}</p>{% endif %}
+    <p><strong>Assigned:</strong> {{ order.assigned_staff|default:"" }}{% if order.courier_name %} Courier {{ order.courier_name }} {{ order.courier_tracking }}{% endif %}{% if not order.assigned_staff and not order.courier_name %}<span class="muted">Not assigned</span>{% endif %}</p>
+    {% for st in stops %}<p class="small">On route <a href="{% url 'backoffice:route' st.route.pk %}">{{ st.route.name }}</a>, stop {{ st.sequence }}</p>{% endfor %}
+    {% if order.delivery_outcome_reason %}<p><strong>Last delivery note:</strong> {{ order.delivery_outcome_reason }}</p>{% endif %}
+  </section>
+
+  {% if perms.orders.manage_orders %}
+  <section class="card no-print">
+    <h2>Update</h2>
+    {% if next_statuses %}
+    <form method="post" action="{% url 'backoffice:order_action' order.number %}" class="stack" data-status-form>{% csrf_token %}
+      <input type="hidden" name="action" value="status">
+      <div class="field"><label for="ns">Change status to</label><select id="ns" name="status">{% for k, l in next_statuses %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="field" data-for="assigned"><label for="as">Delivery staff</label><select id="as" name="staff"><option value="">None</option>{% for s in staff %}<option value="{{ s.pk }}" {% if order.assigned_staff_id == s.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+        <label for="cr" style="margin-top:.4rem">or courier partner</label><input id="cr" type="text" name="courier" value="{{ order.courier_name }}"><label for="tr" style="margin-top:.4rem">Tracking number</label><input id="tr" type="text" name="tracking" value="{{ order.courier_tracking }}"></div>
+      <div class="field" data-for="failed rescheduled cancelled returned"><label for="rs">Reason</label><input id="rs" type="text" name="reason" placeholder="Required for a failed delivery"></div>
+      <label class="check" data-for="cancelled returned"><input type="checkbox" name="refund" checked> <span>Refund through the payment gateway</span></label>
+      <div class="field"><label for="nt">Note (optional)</label><input id="nt" type="text" name="note"></div>
+      <button class="btn btn-primary">Update status</button>
+      {% if order.status == 'paid' %}<p class="small muted">Confirming reduces stock once and starts the delivery clock.</p>{% endif %}
+    </form>
+    {% else %}<p class="muted">No further status changes.</p>{% endif %}
+
+    {% if order.status == 'assigned' or order.status == 'rescheduled' or order.status == 'confirmed' %}
+    <details style="margin-top:1rem"><summary><strong>Change assignment</strong></summary>
+      <form method="post" action="{% url 'backoffice:order_action' order.number %}" class="row" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="assign">
+        <select name="staff" aria-label="Delivery staff"><option value="">None</option>{% for s in staff %}<option value="{{ s.pk }}" {% if order.assigned_staff_id == s.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+        <input type="text" name="courier" placeholder="Courier" value="{{ order.courier_name }}" style="width:auto"><button class="btn btn-sm btn-secondary">Save</button></form></details>
+    {% endif %}
+
+    {% if perms.orders.refund_order and order.paid_at and refundable > 0 %}
+    <details style="margin-top:1rem"><summary><strong>Refund</strong></summary>
+      <form method="post" action="{% url 'backoffice:order_action' order.number %}" class="stack" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="refund">
+        <div class="field"><label for="ra">Amount (up to {{ refundable|inr }})</label><input id="ra" type="number" step="0.01" min="1" max="{{ refundable }}" name="amount" value="{{ refundable }}"></div>
+        <div class="field"><label for="rr">Reason</label><input id="rr" type="text" name="reason" required></div>
+        <button class="btn btn-sm btn-primary">Refund through gateway</button></form></details>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if requests %}
+  <section class="card"><h2>Customer requests</h2>
+    {% for r in requests %}<div class="review"><strong>{{ r.get_kind_display }}</strong> · {{ r.get_status_display }} · <span class="small muted">{{ r.created_at|date:"d M, g:i A" }}</span><p>{{ r.reason }}</p>
+      {% if r.status == 'open' and perms.orders.manage_orders %}<form method="post" action="{% url 'backoffice:order_action' order.number %}" class="row">{% csrf_token %}<input type="hidden" name="action" value="request"><input type="hidden" name="request_id" value="{{ r.pk }}"><input type="text" name="note" placeholder="Note to customer" style="width:auto"><button class="btn btn-sm btn-primary" name="decision" value="approve">Approve</button><button class="btn btn-sm btn-secondary" name="decision" value="reject">Reject</button></form>{% endif %}
+      {% if r.admin_note %}<p class="small">Note: {{ r.admin_note }}</p>{% endif %}</div>{% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="card"><h2>Map position</h2>
+    <p class="small">Geocode: <strong>{{ order.geocode_status|default:"not run" }}</strong>{% if order.geocode_distance_km is not None %} · {{ order.geocode_distance_km }} km from PIN centre{% endif %}{% if order.geocoded_pincode %} · map PIN {{ order.geocoded_pincode }}{% endif %}{% if order.location_corrected %} · set by hand{% endif %}</p>
+    <div id="order-map" class="route-map" style="height:260px;min-height:0" data-lat="{{ order.latitude|default_if_none:'' }}" data-lng="{{ order.longitude|default_if_none:'' }}" data-pin-lat="{{ order.pincode.centroid_lat|default_if_none:'' }}" data-pin-lng="{{ order.pincode.centroid_lng|default_if_none:'' }}"></div>
+    {% if perms.orders.manage_orders %}
+    <form method="post" action="{% url 'backoffice:order_action' order.number %}" class="row" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="location">
+      <label class="visually-hidden" for="lat">Latitude</label><input id="lat" name="lat" type="text" value="{{ order.latitude|default_if_none:'' }}" style="width:9rem">
+      <label class="visually-hidden" for="lng">Longitude</label><input id="lng" name="lng" type="text" value="{{ order.longitude|default_if_none:'' }}" style="width:9rem">
+      <button class="btn btn-sm btn-secondary">Save position</button></form>
+    <p class="small muted">Drag the pin or type coordinates to correct the delivery location.</p>
+    <form method="post" action="{% url 'backoffice:order_action' order.number %}">{% csrf_token %}<input type="hidden" name="action" value="regeocode"><button class="linklike small">Geocode the address again</button></form>
+    {% endif %}
+  </section>
+
+  <section class="card"><h2>History</h2>
+    <ol class="timeline">{% for h in history %}<li><strong>{{ h.to_label }}</strong> <span class="small muted">{{ h.created_at|date:"d M, g:i A" }} · {{ h.changed_by|default:h.actor|default:"system" }}</span>{% if h.note %}<br><span class="small">{{ h.note }}</span>{% endif %}</li>{% endfor %}</ol>
+  </section>
+
+  <section class="card"><h2>Payments and refunds</h2>
+    <table class="simple small"><tbody>
+      {% for p in payments %}<tr><td>{{ p.created_at|date:"d M, g:i A" }}</td><td>{{ p.gateway }} {{ p.gateway_payment_id|default:p.gateway_order_id }}</td><td>{{ p.method }}</td><td>{{ p.get_status_display }}{% if p.error_reason %}: {{ p.error_reason }}{% endif %}</td></tr>{% endfor %}
+      {% for r in refunds %}<tr><td>{{ r.created_at|date:"d M, g:i A" }}</td><td>Refund {{ r.gateway_refund_id }}</td><td>{{ r.amount|inr }}</td><td>{{ r.get_status_display }}{% if r.error %}: {{ r.error }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="small muted">Card and bank details are never stored or shown.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script>
+(function () {
+  // Show only the fields that apply to the chosen status.
+  var f = document.querySelector("[data-status-form]");
+  if (f) {
+    var sel = f.querySelector("select[name=status]");
+    var sync = function () { f.querySelectorAll("[data-for]").forEach(function (el) { el.hidden = el.dataset.for.split(" ").indexOf(sel.value) === -1; }); };
+    sel.addEventListener("change", sync); sync();
+  }
+  var el = document.getElementById("order-map");
+  if (!el || typeof L === "undefined") return;
+  var lat = parseFloat(el.dataset.lat || el.dataset.pinLat), lng = parseFloat(el.dataset.lng || el.dataset.pinLng);
+  if (isNaN(lat)) { el.textContent = "No location yet."; return; }
+  var map = L.map(el).setView([lat, lng], 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  var m = L.marker([lat, lng], { draggable: true }).addTo(map);
+  m.on("dragend", function () { var p = m.getLatLng(); document.getElementById("lat").value = p.lat.toFixed(6); document.getElementById("lng").value = p.lng.toFixed(6); });
+  if (el.dataset.pinLat) L.circle([parseFloat(el.dataset.pinLat), parseFloat(el.dataset.pinLng)], { radius: 300, color: "#7A1F1F", fill: false }).addTo(map);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "backoffice/base.html" %}{% load store %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<h1>Inventory</h1>
+<p class="small">One central store. Stock is tracked per pack size and batch; expired batches are never sold. When sellable stock reaches zero the product becomes not deliverable in every PIN code.</p>
+<div class="panels">
+  <section class="card"><h2>Low stock (at or below {{ low_threshold }})</h2>
+    <table class="simple small"><tbody>{% for v, q in low %}<tr><td>{{ v }}</td><td class="num {% if q == 0 %}flag{% endif %}">{{ q }}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
+  <section class="card"><h2>Near expiry (by {{ near_limit|date:"d M" }})</h2>
+    <table class="simple small"><tbody>{% for b in near %}<tr><td>{{ b.variant }} · {{ b.batch_code }}</td><td class="num">{{ b.quantity }}</td><td class="{% if b.is_expired %}flag{% endif %}">{{ b.best_before|date:"d M Y" }}{% if b.is_expired %} expired{% endif %}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
+  {% if perms.catalog.add_stockbatch %}
+  <section class="card"><h2>Receive stock</h2>
+    <form method="post" class="grid-2">{% csrf_token %}<input type="hidden" name="form" value="receive">
+      {% for field in receive %}{% include "partials/field.html" %}{% endfor %}
+      <div><button class="btn btn-primary btn-sm">Add batch</button></div></form></section>
+  {% endif %}
+  {% if perms.catalog.add_stockmovement %}
+  <section class="card"><h2>Adjust stock</h2>
+    <form method="post">{% csrf_token %}<input type="hidden" name="form" value="adjust">
+      {% for field in adjust %}{% include "partials/field.html" %}{% endfor %}
+      <button class="btn btn-primary btn-sm">Record adjustment</button></form></section>
+  {% endif %}
+</div>
+<section class="card table-wrap" style="margin-top:1rem"><h2>Stock by pack size and batch</h2>
+<table class="simple small"><thead><tr><th>SKU</th><th>Product</th><th class="num">Sellable</th><th>Batches (location, qty, best before)</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.variant.sku }}</td><td>{{ r.variant }}</td><td class="num {% if r.sellable == 0 %}flag{% endif %}">{{ r.sellable }}</td>
+<td>{% for b in r.batches %}{% if b.quantity %}<div>{{ b.batch_code }} · {{ b.location }} · {{ b.quantity }} · <span class="{% if b.is_expired %}flag{% endif %}">{{ b.best_before|date:"d M Y"|default:"no date" }}</span>{% if b.unit_cost %} · cost {{ b.unit_cost|inr }}{% endif %}</div>{% endif %}{% empty %}<span class="muted">No batches</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></section>
+<section class="card table-wrap" style="margin-top:1rem"><h2>Recent movements</h2>
+<table class="simple small"><thead><tr><th>When</th><th>Item</th><th>Batch</th><th class="num">Change</th><th>Reason</th><th>Note</th><th>By</th></tr></thead>
+<tbody>{% for m in movements %}<tr><td>{{ m.created_at|date:"d M, g:i A" }}</td><td>{{ m.batch.variant }}</td><td>{{ m.batch.batch_code }}</td><td class="num">{{ m.quantity_change }}</td><td>{{ m.get_reason_display }}</td><td>{{ m.note }}{% if m.order %} {{ m.order.number }}{% endif %}</td><td>{{ m.created_by|default:"system" }}</td></tr>{% empty %}<tr><td colspan="7" class="muted">None yet.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

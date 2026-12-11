@@ -87,6 +87,10 @@ def create_order(*, totals, pinfo, contact, address, user=None, selected_pincode
                 line_total=l.line_total,
             )
         OrderStatusHistory.objects.create(order=order, to_status=OrderStatus.PLACED, note="Awaiting payment", actor="customer")
+    # Addresses are geocoded when orders are placed (B4.11).
+    from logistics.geo import geocode_order
+
+    geocode_order(order)
     return order
 
 

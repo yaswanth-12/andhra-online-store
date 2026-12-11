@@ -50,6 +50,27 @@ class SiteSettings(models.Model):
     low_stock_threshold = models.PositiveIntegerField(default=10)
     near_expiry_days = models.PositiveIntegerField(default=15)
 
+    # Notification list (B4.12)
+    notify_auto_send = models.BooleanField(
+        default=False, help_text="Email subscribers automatically when a PIN code becomes Active. Off = admin previews and sends."
+    )
+
+    # Maps, geocoding and routes (B4.9 - B4.11, open item 8)
+    GEOCODER_CHOICES = [
+        ("centroid", "PIN code centre only (no external service)"),
+        ("nominatim", "OpenStreetMap Nominatim"),
+        ("google", "Google Geocoding API (needs GOOGLE_MAPS_API_KEY)"),
+    ]
+    geocoder = models.CharField(max_length=20, choices=GEOCODER_CHOICES, default="centroid")
+    geocode_max_distance_km = models.DecimalField(
+        max_digits=6, decimal_places=2, default=5, help_text="Flag the order if the address is further than this from its PIN code centre."
+    )
+    route_avg_speed_kmph = models.PositiveSmallIntegerField(default=20, help_text="Used to estimate travel time between stops.")
+    route_minutes_per_stop = models.PositiveSmallIntegerField(default=5)
+    nav_max_stops_per_link = models.PositiveSmallIntegerField(
+        default=9, help_text="Map services limit stops per navigation link; longer routes are split into legs."
+    )
+
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

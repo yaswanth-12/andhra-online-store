@@ -1,0 +1,36 @@
+{% extends "backoffice/base.html" %}{% load store %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="spread"><h1>Dashboard</h1>
+  <nav class="tabs" aria-label="Period"><a href="?view=daily" aria-selected="{% if view != 'monthly' %}true{% else %}false{% endif %}">Daily</a><a href="?view=monthly" aria-selected="{% if view == 'monthly' %}true{% else %}false{% endif %}">This month</a></nav></div>
+<div class="kpis">
+  <div class="kpi"><div class="label">Today's orders</div><div class="value">{{ today_orders }}</div></div>
+  <div class="kpi"><div class="label">Today's revenue</div><div class="value">{{ today_revenue|inr }}</div></div>
+  <div class="kpi"><div class="label">{% if view == 'monthly' %}Month{% else %}Today{% endif %}: orders / revenue</div><div class="value">{{ period_orders }} · {{ period_revenue|inr }}</div></div>
+  <a class="kpi alert-kpi" href="{% url 'backoffice:orders' %}?status=paid" style="text-decoration:none"><div class="label">Awaiting confirmation</div><div class="value">{{ awaiting_confirm }}</div></a>
+  <a class="kpi" href="{% url 'backoffice:orders' %}" style="text-decoration:none"><div class="label">Pending dispatch</div><div class="value">{{ pending_dispatch }}</div></a>
+  <a class="kpi alert-kpi" href="{% url 'backoffice:orders' %}?review=1" style="text-decoration:none"><div class="label">Flagged for review</div><div class="value">{{ needs_review }}</div></a>
+</div>
+<div class="panels">
+  <section class="card"><h2>Revenue {% if view == 'monthly' %}this month{% else %}last 14 days{% endif %}</h2>
+    {% for x in series %}<div class="chart-row"><span>{{ x.date|date:"d M" }}</span><div><div class="bar" style="width:{{ x.pct }}%"></div></div><span class="num">{{ x.revenue|inr }} ({{ x.orders }})</span></div>{% endfor %}
+  </section>
+  <section class="card"><h2>Top-selling products</h2>
+    <table class="simple"><thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th></tr></thead>
+    <tbody>{% for t in top %}<tr><td>{{ t.product_name }}</td><td class="num">{{ t.qty }}</td><td class="num">{{ t.revenue|inr }}</td></tr>{% empty %}<tr><td colspan="3" class="muted">No sales in this period.</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="card"><h2>Low stock</h2>
+    <table class="simple"><tbody>{% for v, q in low_stock %}<tr><td>{{ v }}</td><td class="num {% if q == 0 %}flag{% endif %}">{{ q }}</td></tr>{% empty %}<tr><td class="muted">Nothing low.</td></tr>{% endfor %}</tbody></table>
+    <a href="{% url 'backoffice:inventory' %}">Inventory</a>
+  </section>
+  <section class="card"><h2>Near expiry</h2>
+    <table class="simple"><tbody>{% for b in near_expiry %}<tr><td>{{ b.variant }}<br><span class="small muted">Batch {{ b.batch_code }}</span></td><td class="num">{{ b.quantity }}</td><td class="num {% if b.is_expired %}flag{% endif %}">{{ b.best_before|date:"d M" }}</td></tr>{% empty %}<tr><td class="muted">Nothing near expiry.</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="card"><h2>By city</h2>
+    <table class="simple"><tbody>{% for r in by_city %}<tr><td>{{ r.pincode__city }}</td><td class="num">{{ r.orders }}</td><td class="num">{{ r.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No orders.</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="card"><h2>By PIN code</h2>
+    <table class="simple"><tbody>{% for r in by_pin %}<tr><td>{{ r.pincode__code }} <span class="small muted">{{ r.pincode__area_name }}</span></td><td class="num">{{ r.orders }}</td><td class="num">{{ r.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No orders.</td></tr>{% endfor %}</tbody></table>
+  </section>
+</div>
+{% endblock %}

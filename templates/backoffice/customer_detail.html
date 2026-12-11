@@ -1,0 +1,13 @@
+{% extends "backoffice/base.html" %}{% load store %}
+{% block title %}{{ c }}{% endblock %}
+{% block content %}
+<h1>{{ c.full_name|default:c }}</h1>
+<div class="panels">
+  <section class="card"><h2>Profile</h2><p>Email: {{ c.email|default:"-" }}<br>Phone: {{ c.phone|default:"-" }}<br>Default PIN: {{ c.preferred_pincode|default:"-" }}<br>Joined {{ c.date_joined|date:"d M Y" }} · Last login {{ c.last_login|date:"d M Y"|default:"never" }}</p></section>
+  <section class="card"><h2>Addresses</h2>{% for a in addresses %}<p class="small">{% if a.is_default %}<strong>Default:</strong> {% endif %}{{ a.full_name }}, {{ a.phone }}<br>{{ a.one_line }}</p>{% empty %}<p class="muted">None.</p>{% endfor %}</section>
+  <section class="card"><h2>Support requests</h2>{% for r in requests %}<p class="small"><a href="{% url 'backoffice:order' r.order.number %}">{{ r.order.number }}</a> {{ r.get_kind_display }} · {{ r.get_status_display }}<br>{{ r.reason }}</p>{% empty %}<p class="muted">None.</p>{% endfor %}</section>
+  <section class="card"><h2>PIN history</h2><p class="small">{% for h in pins %}{{ h.pincode }} ({{ h.created_at|date:"d M" }}){% if not forloop.last %}, {% endif %}{% empty %}None.{% endfor %}</p></section>
+</div>
+<section class="card table-wrap" style="margin-top:1rem"><h2>Orders</h2><table class="simple"><thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Payment</th><th class="num">Total</th></tr></thead>
+<tbody>{% for o in orders %}<tr><td><a href="{% url 'backoffice:order' o.number %}">{{ o.number }}</a></td><td>{{ o.placed_at|date:"d M Y" }}</td><td>{{ o.get_status_display }}</td><td>{{ o.get_payment_status_display }}</td><td class="num">{{ o.grand_total|inr }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">No orders.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

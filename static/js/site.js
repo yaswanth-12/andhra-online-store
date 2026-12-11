@@ -94,3 +94,17 @@
     }, 3000);
   }
 })();
+
+// Back office: reload a list when any order changes (delivery updates appear in near real time, B5).
+(function () {
+  var el = document.querySelector("[data-live]");
+  if (!el) return;
+  var latest = el.dataset.latest;
+  setInterval(function () {
+    if (document.hidden) return;
+    fetch(el.dataset.live, { headers: { "Accept": "application/json" } }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.latest && latest && d.latest !== latest) window.location.reload();
+      latest = latest || d.latest;
+    }).catch(function () {});
+  }, 15000);
+})();
