@@ -105,3 +105,15 @@ Test a restore into a scratch database once a quarter.
 * Staff screens check permissions per role; changes and customer record views go to the audit log.
 * Card and bank details never reach the server (Razorpay Checkout).
 * Keep `.env` out of git (already in `.gitignore`); rotate the secret key and gateway keys if leaked.
+
+## Running the server on Windows
+
+Docker Desktop (WSL 2 backend) runs Option A unchanged: install it, then `docker compose up -d --build`
+in PowerShell from the project folder. Backups run inside the `scheduler` container and are written
+to the `backups` folder next to `docker-compose.yml`. To make one on demand:
+`docker compose exec scheduler sh deploy/backup.sh`.
+
+Without Docker, `scripts\windows\run.ps1 -Waitress -Jobs` serves the site with waitress and runs
+the periodic jobs. Put IIS or Caddy for Windows in front of it for HTTPS. Install the
+[age](https://github.com/FiloSottile/age/releases) and PostgreSQL client tools to use the backup
+scripts from Git Bash.

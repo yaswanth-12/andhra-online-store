@@ -7,7 +7,44 @@ Online store for Andhra snacks, pickles and daily essentials, built from
 server-rendered templates with plain CSS and a little vanilla JS · Razorpay for payments ·
 any SMTP transactional email provider.
 
-## Run it locally
+## Run it on Windows
+
+You need [Python 3.12 or newer](https://www.python.org/downloads/windows/) (tick
+"Add python.exe to PATH" in the installer) and [Git for Windows](https://git-scm.com/download/win).
+No database server is needed: a local SQLite file is used until you set `DATABASE_URL`.
+
+**Easiest:** double-click `setup-windows.bat` once, then `run-windows.bat` whenever you want to
+start the site. The setup asks for a password, which becomes the password for
+`admin@example.com` and every demo staff login.
+
+**Or in PowerShell**, from the project folder:
+
+```powershell
+git clone https://github.com/yaswanth-12/andhra-online-store.git
+cd andhra-online-store
+powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1     # once
+powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1       # every time
+```
+
+Then open http://localhost:8000 (store) and http://localhost:8000/staff/ (back office).
+
+| Script | What it does |
+| --- | --- |
+| `scripts\windows\setup.ps1` | Creates `.venv`, installs packages, writes a local `.env`, creates the database, loads demo data. `-SkipDemo` for an empty store, `-AdminPassword` to skip the prompt. Safe to run again. |
+| `scripts\windows\run.ps1` | Starts the site. `-Port 8080` for another port, `-Jobs` to also expire unpaid orders and refresh priorities in the background, `-Waitress` to serve with waitress instead of the development server. |
+| `scripts\windows\test.ps1` | Runs the automated tests (`test.ps1 tests.test_backoffice` for one file). |
+| `scripts\windows\jobs.ps1` | The periodic jobs on their own. `-Once` runs them one time, for Windows Task Scheduler. |
+
+`-ExecutionPolicy Bypass` lets these scripts run without changing Windows' policy for other
+scripts. To run other manage.py commands, call the environment's Python directly, for example
+`.venv\Scripts\python.exe manage.py createsuperuser` (this avoids the execution policy that blocks
+`Activate.ps1` on a fresh Windows install).
+
+For hosting, use Linux or Docker Desktop on Windows with `docker compose up -d --build`
+(see [docs/DEPLOY.md](docs/DEPLOY.md)). The `.gitattributes` file keeps the container scripts
+in Unix line endings, so a Windows checkout still builds correctly.
+
+## Run it locally (macOS and Linux)
 
 ```bash
 python3 -m venv .venv
