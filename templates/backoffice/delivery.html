@@ -1,7 +1,8 @@
-{% extends "backoffice/base.html" %}
+{% extends "backoffice/base.html" %}{% load bo_help %}
 {% block title %}My deliveries{% endblock %}
 {% block content %}
 <div class="spread"><h1>My deliveries</h1><span class="small">Delivered today: <strong>{{ done_today }}</strong></span></div>
+{% page_help %}
 {% if routes %}<p>{% for r in routes %}<a class="btn btn-secondary btn-sm" href="{% url 'backoffice:route' r.pk %}">Route: {{ r.name }} ({{ r.route_date|date:"d M" }})</a> {% endfor %}</p>{% endif %}
 {% for o in orders %}
 <article class="delivery-card">

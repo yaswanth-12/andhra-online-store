@@ -34,7 +34,7 @@ PAID_LIKE = [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus
 def customers(request):
     q = request.GET.get("q", "").strip()
     qs = User.objects.filter(is_staff=False).annotate(n_orders=Count("orders", filter=Q(orders__payment_status__in=PAID_LIKE)),
-                                                      spent=Sum("orders__grand_total", filter=Q(orders__payment_status__in=PAID_LIKE)))
+                                                      spent=Sum("orders__grand_total", filter=Q(orders__payment_status__in=PAID_LIKE))).order_by("-date_joined")
     if q:
         qs = qs.filter(Q(email__icontains=q) | Q(phone__icontains=q) | Q(full_name__icontains=q))
     audit.log("customer.list", None, {"query": q}, user=request.user)

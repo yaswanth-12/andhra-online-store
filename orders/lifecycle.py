@@ -43,8 +43,10 @@ def _check(order, new):
 
 def _after(order):
     from logistics.priority import refresh_priority
+    from logistics.routing import sync_route_status
 
     refresh_priority(order)
+    sync_route_status(order)
 
 
 @transaction.atomic

@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} · {{ site.store_name|default:"Back office" }}{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<link rel="icon" href="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/logo.svg' %}{% endif %}">
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/admin-brand.css' %}">
+<link rel="stylesheet" href="{% static 'css/page-help.css' %}">
+{% with css=site.brand_css %}{% if css %}<style>{{ css|safe }}</style>{% endif %}{% endwith %}
+<script src="{% static 'js/page-help.js' %}" defer></script>
+{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% if user.is_staff %}{% url 'backoffice:dashboard' %}{% else %}{% url 'admin:index' %}{% endif %}">{{ site.store_name|default:"Andhra Online Store" }}<small>Back office</small></a></div>
+{% endblock %}
+{% block nav-global %}{% endblock %}

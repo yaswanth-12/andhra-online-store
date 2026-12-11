@@ -1,7 +1,8 @@
-{% extends "backoffice/base.html" %}
+{% extends "backoffice/base.html" %}{% load bo_help %}
 {% block title %}Launch email {{ pin.code }}{% endblock %}
 {% block content %}
 <h1>Launch email for {{ pin.code }} {{ pin.area_name }}</h1>
+{% page_help %}
 <p>Status: <strong>{{ pin.get_status_display }}</strong> · <strong>{{ count }}</strong> subscriber(s) not yet emailed.</p>
 <p><strong>Subject:</strong> {{ subject }}</p>
 <iframe title="Email preview" srcdoc="{{ html }}" style="width:100%;max-width:640px;height:420px;border:1px solid #ccc;border-radius:8px;background:#fff"></iframe>

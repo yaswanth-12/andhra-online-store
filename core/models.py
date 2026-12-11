@@ -18,9 +18,9 @@ class SiteSettings(models.Model):
     support_phone = models.CharField(max_length=20, blank=True)
 
     # Compliance (C1). Shown on product pages and invoices once filled in.
-    fssai_licence_number = models.CharField(max_length=30, blank=True)
+    fssai_licence_number = models.CharField("FSSAI licence number", max_length=30, blank=True)
     gstin = models.CharField("GSTIN", max_length=20, blank=True)
-    legal_name = models.CharField(max_length=200, blank=True)
+    legal_name = models.CharField(max_length=200, blank=True, help_text="Registered business name, as on the GST certificate.")
     store_state = models.CharField(
         max_length=60, default="Telangana", help_text="State of the central store. Decides CGST+SGST or IGST on invoices."
     )
@@ -29,34 +29,38 @@ class SiteSettings(models.Model):
     )
 
     # Central store (open item 1). Starting point for routes.
-    central_store_address = models.TextField(blank=True)
-    central_store_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    central_store_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    central_store_address = models.TextField(blank=True, help_text="Printed on invoices and route sheets.")
+    central_store_lat = models.DecimalField("Central store latitude", max_digits=9, decimal_places=6, null=True, blank=True)
+    central_store_lng = models.DecimalField("Central store longitude", max_digits=9, decimal_places=6, null=True, blank=True)
 
     # Delivery clock (B4.8, open items 4, 5, 7).
-    delivery_promise_days = models.PositiveSmallIntegerField(default=2, help_text="Working days.")
-    express_enabled = models.BooleanField(default=False)
-    express_promise_days = models.PositiveSmallIntegerField(default=1)
-    express_charge = models.DecimalField(max_digits=8, decimal_places=2, default=0)
-    default_same_day_cutoff = models.TimeField(default=datetime.time(14, 0))
+    delivery_promise_days = models.PositiveSmallIntegerField(
+        "Delivery promise (working days)", default=2, help_text="How many working days after confirmation an order is due.")
+    express_enabled = models.BooleanField("Offer express delivery", default=False)
+    express_promise_days = models.PositiveSmallIntegerField("Express promise (working days)", default=1)
+    express_charge = models.DecimalField("Express charge (₹)", max_digits=8, decimal_places=2, default=0, help_text="Added on top of the normal delivery charge.")
+    default_same_day_cutoff = models.TimeField(
+        "Order cut-off time", default=datetime.time(14, 0), help_text="Orders after this time count from the next working day.")
     working_weekdays = models.CharField(
-        max_length=20, default="0,1,2,3,4,5", help_text="Comma-separated weekdays, Monday=0 ... Sunday=6."
+        max_length=20, default="0,1,2,3,4,5", help_text="Days you deliver, as numbers separated by commas: Monday 0, Tuesday 1 ... Saturday 5, Sunday 6. "
+        "Monday to Saturday is 0,1,2,3,4,5."
     )
 
     # Order rules
-    pending_order_expiry_minutes = models.PositiveIntegerField(default=30)
+    pending_order_expiry_minutes = models.PositiveIntegerField(
+        "Unpaid order expires after (minutes)", default=30, help_text="Unpaid orders are cancelled after this long and their items released.")
     cancellation_window_hours = models.PositiveIntegerField(
         default=12, help_text="Customer may request cancellation within this many hours of paying."
     )
     return_window_days = models.PositiveIntegerField(
         default=2, help_text="Customer may request a return within this many days of delivery."
     )
-    low_stock_threshold = models.PositiveIntegerField(default=10)
-    near_expiry_days = models.PositiveIntegerField(default=15)
+    low_stock_threshold = models.PositiveIntegerField("Low stock level", default=10, help_text="A pack size at or below this many units is listed as low stock.")
+    near_expiry_days = models.PositiveIntegerField("Near expiry warning (days)", default=15, help_text="Batches expiring within this many days are listed as near expiry.")
 
     # Notification list (B4.12)
     notify_auto_send = models.BooleanField(
-        default=False, help_text="Email subscribers automatically when a PIN code becomes Active. Off = admin previews and sends."
+        "Send launch emails automatically", default=False, help_text="Email subscribers automatically when a PIN code becomes Active. Off = admin previews and sends."
     )
 
     # Maps, geocoding and routes (B4.9 - B4.11, open item 8)
@@ -67,12 +71,12 @@ class SiteSettings(models.Model):
     ]
     geocoder = models.CharField(max_length=20, choices=GEOCODER_CHOICES, default="centroid")
     geocode_max_distance_km = models.DecimalField(
-        max_digits=6, decimal_places=2, default=5, help_text="Flag the order if the address is further than this from its PIN code centre."
+        "Flag addresses further than (km)", max_digits=6, decimal_places=2, default=5, help_text="Flag the order if the address is further than this from its PIN code centre."
     )
-    route_avg_speed_kmph = models.PositiveSmallIntegerField(default=20, help_text="Used to estimate travel time between stops.")
+    route_avg_speed_kmph = models.PositiveSmallIntegerField("Average driving speed (km/h)", default=20, help_text="Used to estimate travel time between stops.")
     route_minutes_per_stop = models.PositiveSmallIntegerField(default=5)
     nav_max_stops_per_link = models.PositiveSmallIntegerField(
-        default=9, help_text="Map services limit stops per navigation link; longer routes are split into legs."
+        "Stops per navigation link", default=9, help_text="Map services limit stops per navigation link; longer routes are split into legs."
     )
 
     MAP_TILE_CHOICES = [
@@ -179,7 +183,7 @@ class StockLocation(models.Model):
     """Stock location. Only the central store today; more hubs later (B4.6)."""
 
     name = models.CharField(max_length=100, unique=True)
-    is_central = models.BooleanField(default=False)
+    is_central = models.BooleanField("Central store", default=False)
     address = models.TextField(blank=True)
 
     def __str__(self):

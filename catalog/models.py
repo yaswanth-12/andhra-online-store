@@ -18,7 +18,7 @@ class Category(models.Model):
         "GST rate %", max_digits=5, decimal_places=2, default=Decimal("5.00"), validators=[MinValueValidator(0)]
     )
     hsn_code = models.CharField("HSN code", max_length=10, blank=True, help_text="Printed on GST invoices.")
-    is_perishable_default = models.BooleanField(default=False)
+    is_perishable_default = models.BooleanField("Perishable by default", default=False)
     image = models.ImageField(upload_to="categories/", blank=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 
@@ -70,17 +70,17 @@ class Product(models.Model):
     spice_level = models.PositiveSmallIntegerField(choices=SpiceLevel.choices, default=SpiceLevel.NONE)
     dietary_tags = models.ManyToManyField(DietaryTag, blank=True, related_name="products")
     is_perishable = models.BooleanField(
-        null=True, blank=True, help_text="Blank uses the category default."
+        "Perishable", null=True, blank=True, help_text="Blank uses the category default."
     )
-    is_vegetarian = models.BooleanField(default=True)
+    is_vegetarian = models.BooleanField("Vegetarian", default=True)
     available_everywhere = models.BooleanField(
         default=True,
-        help_text="Available in every active PIN code unless an exception says otherwise (B4.3). "
-        "Turn off to sell only where explicitly enabled.",
+        help_text="Available in every active PIN code unless switched off on the Availability page. "
+        "Turn off to sell only where switched on.",
     )
-    is_visible = models.BooleanField(default=True, help_text="Hidden products do not appear in the store.")
-    is_deleted = models.BooleanField(default=False)
-    is_featured = models.BooleanField(default=False)
+    is_visible = models.BooleanField("Visible", default=True, help_text="Hidden products do not appear in the store.")
+    is_deleted = models.BooleanField("Deleted", default=False)
+    is_featured = models.BooleanField("Featured", default=False)
     related_products = models.ManyToManyField("self", blank=True, symmetrical=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -122,7 +122,7 @@ class ProductImage(models.Model):
         max_length=300, blank=True, help_text="URL or static path, used when no file is uploaded (for example, seed data)."
     )
     alt_text = models.CharField(max_length=200)
-    is_lifestyle = models.BooleanField(default=False, help_text="At least one lifestyle image per product (A3.5).")
+    is_lifestyle = models.BooleanField("Lifestyle photo", default=False, help_text="A photo of the product in use, such as a served dish. Aim for at least one per product.")
     sort_order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -156,7 +156,7 @@ class Variant(models.Model):
     spice_level = models.PositiveSmallIntegerField(
         choices=SpiceLevel.choices, null=True, blank=True, help_text="Blank uses the product's spice level."
     )
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField("Active", default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -192,7 +192,7 @@ class ProductAvailability(models.Model):
     )
     pincode = models.ForeignKey("locations.PinCode", null=True, blank=True, on_delete=models.CASCADE, related_name="availability_rules")
     pin_group = models.ForeignKey("locations.PinGroup", null=True, blank=True, on_delete=models.CASCADE, related_name="availability_rules")
-    is_available = models.BooleanField(default=True)
+    is_available = models.BooleanField("Available", default=True)
     price_override = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -286,8 +286,8 @@ class Review(models.Model):
     rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     title = models.CharField(max_length=120, blank=True)
     body = models.TextField(blank=True)
-    is_verified_purchase = models.BooleanField(default=False)
-    is_approved = models.BooleanField(default=True)
+    is_verified_purchase = models.BooleanField("Verified purchase", default=False)
+    is_approved = models.BooleanField("Approved", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

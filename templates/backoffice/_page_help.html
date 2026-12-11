@@ -1,0 +1,4 @@
+{% if help %}<details class="page-help" data-help-key="{{ key }}" open>
+  <summary><span class="ph-icon" aria-hidden="true">i</span><span class="ph-intro">{{ help.intro }}</span>{% if help.items %}<span class="ph-toggle"><span class="ph-show">How this page works</span><span class="ph-hide">Hide guide</span></span>{% endif %}</summary>
+  {% if help.items %}<dl class="ph-grid">{% for title, text in help.items %}<div><dt>{{ title }}</dt><dd>{{ text }}</dd></div>{% endfor %}</dl>{% endif %}
+</details>{% endif %}

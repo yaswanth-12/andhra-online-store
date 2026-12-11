@@ -7,19 +7,19 @@ from .models import AuditLog, Holiday, SiteSettings, StockLocation
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(AuditedAdmin, admin.ModelAdmin):
     fieldsets = [
-        ("Store", {"fields": ["store_name", "support_email", "support_phone"]}),
-        ("Compliance", {"fields": ["legal_name", "fssai_licence_number", "gstin", "store_state", "prices_include_gst"]}),
-        ("Central store", {"fields": ["central_store_address", "central_store_lat", "central_store_lng"]}),
+        ("Store", {"fields": ["store_name", "support_email", "support_phone"], "description": "Shown in the footer, on emails and on invoices."}),
+        ("Compliance", {"fields": ["legal_name", "fssai_licence_number", "gstin", "store_state", "prices_include_gst"], "description": "Printed on every invoice. Fill these in before going live."}),
+        ("Central store", {"fields": ["central_store_address", "central_store_lat", "central_store_lng"], "description": "Where stock is kept and every delivery route starts."}),
         ("Delivery clock", {"fields": ["delivery_promise_days", "default_same_day_cutoff", "working_weekdays",
-                                       "express_enabled", "express_promise_days", "express_charge"]}),
+                                       "express_enabled", "express_promise_days", "express_charge"], "description": "The store-wide delivery promise. A PIN code can set its own delivery days and cut-off. Holidays are skipped like non-working days."}),
         ("Orders and stock", {"fields": ["pending_order_expiry_minutes", "cancellation_window_hours", "return_window_days",
-                                         "low_stock_threshold", "near_expiry_days"]}),
+                                         "low_stock_threshold", "near_expiry_days"], "description": "Time limits for customers, and the levels that put items on the Low stock and Near expiry lists."}),
         ("Brand", {"fields": ["logo", "colour_primary", "colour_secondary", "colour_accent", "colour_neutral", "colour_text", "colour_support"],
-                   "description": "Provisional palette from the SRS. Change it here once the packaging artwork is final; no code change is needed."}),
-        ("Notify list", {"fields": ["notify_auto_send"]}),
+                   "description": "Starting palette. Change it here once the packaging artwork is final; the storefront and back office update within a minute."}),
+        ("Notify list", {"fields": ["notify_auto_send"], "description": "People who asked to hear when their area opens."}),
         ("Maps and routes", {"fields": ["map_tiles", "map_tiles_url", "map_tiles_attribution", "geocoder",
                                         "geocode_max_distance_km", "route_avg_speed_kmph", "route_minutes_per_stop",
-                                        "nav_max_stops_per_link"]}),
+                                        "nav_max_stops_per_link"], "description": "Maps for the order map, route pages and order pages, and the numbers used to estimate route times."}),
     ]
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):

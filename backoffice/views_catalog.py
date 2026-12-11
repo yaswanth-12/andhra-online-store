@@ -34,6 +34,22 @@ class PinForm(forms.ModelForm):
         model = PinCode
         fields = PIN_FIELDS
         widgets = {"same_day_cutoff": forms.TimeInput(attrs={"type": "time"})}
+        labels = {
+            "code": "PIN code", "area_name": "Area name", "group": "PIN group",
+            "free_delivery_threshold": "Free delivery above (₹)", "delivery_charge": "Delivery charge (₹)",
+            "estimated_delivery_days": "Delivery time (working days)", "same_day_cutoff": "Order cut-off time",
+            "offers_slots": "Let customers choose a delivery slot", "centroid_lat": "Map centre latitude",
+            "centroid_lng": "Map centre longitude",
+        }
+        help_texts = {
+            "group": "Lets you switch products on or off for several PIN codes at once.",
+            "free_delivery_threshold": "Orders at or above this value get free delivery. Leave blank to always charge.",
+            "estimated_delivery_days": "Leave blank to use the store-wide promise from Settings.",
+            "same_day_cutoff": "Orders after this time count from the next working day. Blank uses the store-wide cut-off.",
+            "offers_slots": "Customers pick one of the time windows below at checkout.",
+            "centroid_lat": "Middle of the area, for example 17.4483. Used for the map and address checks.",
+            "centroid_lng": "For example 78.3915.",
+        }
 
 
 SlotFormSet = inlineformset_factory(PinCode, DeliverySlot, fields=["label", "start_time", "end_time", "is_active"], extra=1,

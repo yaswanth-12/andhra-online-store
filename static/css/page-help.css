@@ -1,0 +1,14 @@
+/* Page guide shown under each back-office heading. Shared by the back office and the record screens. */
+.page-help { background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 12px; margin: 0 0 1rem; }
+.page-help > summary { list-style: none; display: flex; gap: .65rem; align-items: flex-start; padding: .7rem .9rem; cursor: pointer; }
+.page-help > summary::-webkit-details-marker { display: none; }
+.ph-icon { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--gold-soft); color: var(--brown); font: 700 .8rem/1.35rem Georgia, serif; text-align: center; font-style: italic; margin-top: .05rem; }
+.ph-intro { flex: 1; color: var(--brown); line-height: 1.5; }
+.ph-toggle { flex: none; font-size: .85rem; font-weight: 700; color: var(--maroon); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; margin-top: .1rem; }
+.page-help[open] .ph-show, .page-help:not([open]) .ph-hide { display: none; }
+.ph-grid { margin: 0; padding: .15rem .9rem .9rem 2.9rem; display: grid; gap: .55rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.ph-grid div { min-width: 0; }
+.ph-grid dt { font-weight: 800; font-size: .88rem; color: var(--brown); }
+.ph-grid dd { margin: .1rem 0 0; font-size: .86rem; color: var(--brown-muted); line-height: 1.45; }
+@media (max-width: 640px) { .page-help > summary { flex-wrap: wrap; } .ph-toggle { margin-left: 2rem; } .ph-grid { padding-left: .9rem; } }
+@media print { .page-help { display: none; } }

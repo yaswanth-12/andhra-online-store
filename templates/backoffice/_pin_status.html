@@ -1,0 +1,1 @@
+<span class="status-pill {% if p.status == 'active' %}paid{% elif p.status == 'inactive' %}cancelled{% else %}placed{% endif %}">{{ p.get_status_display }}</span>

@@ -1,13 +1,9 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}Inventory{% endblock %}
 {% block content %}
 <h1>Inventory</h1>
-<p class="small">One central store. Stock is tracked per pack size and batch; expired batches are never sold. When sellable stock reaches zero the product becomes not deliverable in every PIN code.</p>
-<div class="panels">
-  <section class="card"><h2>Low stock (at or below {{ low_threshold }})</h2>
-    <table class="simple small"><tbody>{% for v, q in low %}<tr><td>{{ v }}</td><td class="num {% if q == 0 %}flag{% endif %}">{{ q }}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
-  <section class="card"><h2>Near expiry (by {{ near_limit|date:"d M" }})</h2>
-    <table class="simple small"><tbody>{% for b in near %}<tr><td>{{ b.variant }} · {{ b.batch_code }}</td><td class="num">{{ b.quantity }}</td><td class="{% if b.is_expired %}flag{% endif %}">{{ b.best_before|date:"d M Y" }}{% if b.is_expired %} expired{% endif %}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
+{% page_help %}
+<div class="panels panels-2 align-start">
   {% if perms.catalog.add_stockbatch %}
   <section class="card"><h2>Receive stock</h2>
     <form method="post" class="grid-2 form-grid">{% csrf_token %}<input type="hidden" name="form" value="receive">
@@ -20,6 +16,12 @@
       {% for field in adjust %}{% include "partials/field.html" %}{% endfor %}
       <button class="btn btn-primary btn-sm">Record adjustment</button></form></section>
   {% endif %}
+</div>
+<div class="panels panels-2 align-start" style="margin-top:1rem">
+  <section class="card"><h2>Low stock (at or below {{ low_threshold }})</h2>
+    <table class="simple small"><tbody>{% for v, q in low %}<tr><td>{{ v }}</td><td class="num {% if q == 0 %}flag{% endif %}">{{ q }}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
+  <section class="card"><h2>Near expiry (by {{ near_limit|date:"d M" }})</h2>
+    <table class="simple small"><tbody>{% for b in near %}<tr><td>{{ b.variant }} · {{ b.batch_code }}</td><td class="num">{{ b.quantity }}</td><td class="{% if b.is_expired %}flag{% endif %}">{{ b.best_before|date:"d M Y" }}{% if b.is_expired %} expired{% endif %}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
 </div>
 <section class="card table-wrap" style="margin-top:1rem"><h2>Stock by pack size and batch</h2>
 <table class="simple small"><thead><tr><th>SKU</th><th>Product</th><th class="num">Sellable</th><th>Batches (location, qty, best before)</th></tr></thead>

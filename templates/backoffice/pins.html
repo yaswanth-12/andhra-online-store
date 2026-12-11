@@ -1,8 +1,9 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}PIN codes{% endblock %}
 {% block content %}
 <div class="spread"><h1>PIN code register</h1>
   {% if perms.locations.add_pincode %}<div class="toolbar-actions"><a class="btn btn-primary btn-sm" href="{% url 'backoffice:pin_new' %}">Add PIN code</a><a class="btn btn-secondary btn-sm" href="{% url 'backoffice:pin_upload' %}">Bulk upload CSV</a></div>{% endif %}</div>
+{% page_help %}
 <form class="filters-bar" method="get"><div><label for="pq">Search</label><input id="pq" type="search" name="q" value="{{ q }}"></div>
   <div><label for="ps">Status</label><select id="ps" name="status"><option value="">All</option>{% for k, l in statuses %}<option value="{{ k }}" {% if request.GET.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><button class="btn btn-sm btn-primary">Filter</button></form>
 <div class="card table-wrap"><table class="simple compact-table pin-table">

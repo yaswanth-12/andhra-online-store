@@ -1,0 +1,24 @@
+{% with n=request.resolver_match.url_name p=perms %}
+<ul>
+  {% if p.orders.view_dashboard %}<li><a href="{% url 'backoffice:dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>{% endif %}
+  {% if p.orders.view_order %}<li><a href="{% url 'backoffice:orders' %}" {% if n == 'orders' or n == 'order' %}aria-current="page"{% endif %}>Orders</a></li>{% endif %}
+  {% if p.orders.plan_routes %}<li><a href="{% url 'backoffice:map' %}" {% if n == 'map' %}aria-current="page"{% endif %}>Order map</a></li>
+  <li><a href="{% url 'backoffice:routes' %}" {% if n == 'routes' or n == 'route' %}aria-current="page"{% endif %}>Routes</a></li>{% endif %}
+  {% if p.orders.deliver_orders %}<li><a href="{% url 'backoffice:delivery' %}" {% if n == 'delivery' %}aria-current="page"{% endif %}>My deliveries</a></li>{% endif %}
+  {% if p.locations.view_pincode or p.catalog.view_stockbatch %}<li class="nav-section">Catalogue</li>{% endif %}
+  {% if p.locations.view_pincode %}<li><a href="{% url 'backoffice:pins' %}" {% if n == 'pins' or n == 'pin_edit' or n == 'pin_new' or n == 'pin_upload' %}aria-current="page"{% endif %}>PIN codes</a></li>{% endif %}
+  {% if p.catalog.view_productavailability %}<li><a href="{% url 'backoffice:matrix' %}" {% if n == 'matrix' %}aria-current="page"{% endif %}>Availability</a></li>{% endif %}
+  {% if p.catalog.view_stockbatch %}<li><a href="{% url 'backoffice:inventory' %}" {% if n == 'inventory' %}aria-current="page"{% endif %}>Inventory</a></li>{% endif %}
+  {% if p.catalog.change_product %}<li><a href="/backoffice/catalog/product/" {% if "/backoffice/catalog/product/" in request.path %}aria-current="page"{% endif %}>Products and prices</a></li>{% endif %}
+  {% if p.locations.view_notifysignup %}<li><a href="{% url 'backoffice:notify' %}" {% if n == 'notify' or n == 'notify_preview' %}aria-current="page"{% endif %}>Notify list</a></li>{% endif %}
+  {% if p.accounts.view_user or p.orders.view_reports or p.content.change_banner %}<li class="nav-section">Business</li>{% endif %}
+  {% if p.accounts.view_user %}<li><a href="{% url 'backoffice:customers' %}" {% if n == 'customers' or n == 'customer' %}aria-current="page"{% endif %}>Customers</a></li>{% endif %}
+  {% if p.orders.view_reports %}<li><a href="{% url 'backoffice:reports' %}" {% if n == 'reports' %}aria-current="page"{% endif %}>Reports</a></li>{% endif %}
+  {% if p.content.change_banner %}<li><a href="/backoffice/content/banner/" {% if "/backoffice/content/banner/" in request.path %}aria-current="page"{% endif %}>Banners and campaigns</a></li><li><a href="/backoffice/content/post/" {% if "/backoffice/content/post/" in request.path %}aria-current="page"{% endif %}>Recipes and blog</a></li>{% endif %}
+  {% if p.orders.change_coupon %}<li><a href="/backoffice/orders/coupon/" {% if "/backoffice/orders/coupon/" in request.path %}aria-current="page"{% endif %}>Coupons</a></li>{% endif %}
+  {% if user.is_superuser %}<li><a href="/backoffice/core/sitesettings/1/change/" {% if "/backoffice/core/sitesettings/" in request.path %}aria-current="page"{% endif %}>Settings</a></li><li><a href="/backoffice/core/holiday/" {% if "/backoffice/core/holiday/" in request.path %}aria-current="page"{% endif %}>Holidays</a></li><li><a href="/backoffice/accounts/user/" {% if "/backoffice/accounts/user/" in request.path %}aria-current="page"{% endif %}>Staff and roles</a></li><li><a href="/backoffice/core/auditlog/" {% if "/backoffice/core/auditlog/" in request.path %}aria-current="page"{% endif %}>Audit log</a></li>{% endif %}
+  <li class="nav-section">{{ user }}</li>
+  <li><a href="/">View store</a></li>
+  <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="linklike" style="color:#EEE;padding:.45rem .7rem;text-decoration:none;font-weight:600">Sign out</button></form></li>
+</ul>
+{% endwith %}

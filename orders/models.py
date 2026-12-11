@@ -35,7 +35,7 @@ class Coupon(models.Model):
     valid_until = models.DateTimeField(null=True, blank=True)
     usage_limit = models.PositiveIntegerField(null=True, blank=True, help_text="Total uses. Blank = unlimited.")
     per_customer_limit = models.PositiveIntegerField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField("Active", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -132,7 +132,7 @@ class Order(models.Model):
     pin_mismatch_confirmed = models.BooleanField(default=False)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    geocode_status = models.CharField(max_length=20, blank=True, help_text="Set by geocoding (B4.11).")
+    geocode_status = models.CharField(max_length=20, blank=True, help_text="Set by geocoding.")
     delivery_notes = models.TextField("Special instructions", blank=True)
     delivery_slot = models.ForeignKey("locations.DeliverySlot", null=True, blank=True, on_delete=models.SET_NULL)
     delivery_slot_label = models.CharField(max_length=80, blank=True)
@@ -162,7 +162,7 @@ class Order(models.Model):
     delivered_at = models.DateTimeField(null=True, blank=True)
     priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, db_index=True)
     due_date = models.DateField(null=True, blank=True)
-    stock_deducted = models.BooleanField(default=False, help_text="Guards against double-counting stock (B4.6).")
+    stock_deducted = models.BooleanField(default=False, help_text="Guards against double-counting stock.")
     stock_restored = models.BooleanField(default=False)
 
     # Review flags (payment mismatches, inactive PIN, address accuracy)
@@ -179,7 +179,7 @@ class Order(models.Model):
 
     geocode_distance_km = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     geocoded_pincode = models.CharField(max_length=6, blank=True)
-    location_corrected = models.BooleanField(default=False, help_text="Pin position set by hand (B4.11).")
+    location_corrected = models.BooleanField(default=False, help_text="Pin position set by hand.")
 
     invoice_number = models.CharField(max_length=30, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)

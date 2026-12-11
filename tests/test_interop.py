@@ -637,3 +637,92 @@ class AddressAccuracy(TestCase):
         o.refresh_from_db()
         self.assertTrue(o.location_corrected)
         self.assertEqual(o.latitude, Decimal("17.450000"))
+
+
+class PageGuides(TestCase):
+    """Every back-office page and record screen explains itself."""
+
+    def setUp(self):
+        from accounts.models import User
+
+        self.w = make_world()
+        self.admin = User.objects.create_superuser(email="admin@example.com", password="x-Pass-1234")
+        self.client.force_login(self.admin)
+
+    def test_every_back_office_page_has_a_guide(self):
+        from backoffice import help as bo_help
+
+        pin = self.w["active"]
+        pages = ["/staff/", "/staff/orders/", "/staff/map/", "/staff/routes/", "/staff/pins/", "/staff/pins/new/",
+                 f"/staff/pins/{pin.pk}/", "/staff/pins/upload/", "/staff/notify/", "/staff/availability/",
+                 "/staff/inventory/", "/staff/customers/", "/staff/reports/", "/staff/delivery/"]
+        for url in pages:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            self.assertContains(r, 'class="page-help"', msg_prefix=url)
+        # Every HTML page the back office routes to has wording in the help file.
+        for key in ["dashboard", "orders", "order", "map", "routes", "route", "pins", "pin_edit", "pin_new", "pin_upload",
+                    "notify", "notify_preview", "matrix", "inventory", "customers", "customer", "reports", "delivery"]:
+            self.assertTrue(bo_help.get(key) and bo_help.get(key)["intro"], key)
+
+    def test_record_screens_have_guides_and_back_office_menu(self):
+        for url in ["/backoffice/catalog/product/", "/backoffice/catalog/product/add/", "/backoffice/orders/coupon/add/",
+                    "/backoffice/core/sitesettings/1/change/", "/backoffice/content/banner/add/", "/backoffice/core/holiday/"]:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            self.assertContains(r, 'class="page-help"', msg_prefix=url)
+            self.assertContains(r, 'href="/staff/orders/"', msg_prefix=url)  # same menu as the back office
+
+    def test_guide_wording_is_edited_in_one_place(self):
+        from backoffice import help as bo_help
+
+        bo_help.HELP["inventory"] = {"intro": "Custom inventory intro.", "items": []}
+        try:
+            self.assertContains(self.client.get("/staff/inventory/"), "Custom inventory intro.")
+        finally:
+            import importlib
+
+            importlib.reload(bo_help)
+
+
+class OneRoutePerOrder(TestCase):
+    def setUp(self):
+        self.w = make_world()
+        p = self.w["active"]
+        p.centroid_lat, p.centroid_lng = Decimal("17.448"), Decimal("78.391")
+        p.save()
+        settings_obj(central_store_lat=Decimal("17.44"), central_store_lng=Decimal("78.38"))
+        self.m = staff("orders@example.com", "Order Manager")
+
+    def test_order_on_an_open_route_is_not_routed_again(self):
+        a = paid_order(self.client, self.w)
+        lifecycle.change_status(a, OrderStatus.CONFIRMED)
+        self.client.force_login(self.m)
+        self.client.post("/staff/routes/new/", {"method": "pin", "pincode": "500081"})
+        r = self.client.post("/staff/routes/new/", {"method": "pin", "pincode": "500081"}, follow=True)
+        self.assertEqual(a.route_stops.count(), 1)
+        self.assertContains(r, "already on another route")
+
+    def test_route_moves_to_in_progress_and_done_with_its_orders(self):
+        from logistics.models import Route
+
+        a = paid_order(self.client, self.w)
+        lifecycle.change_status(a, OrderStatus.CONFIRMED)
+        lifecycle.change_status(a, OrderStatus.PACKED)
+        self.client.force_login(self.m)
+        self.client.post("/staff/routes/new/", {"method": "pin", "pincode": "500081"})
+        route = a.route_stops.get().route
+        driver = staff("driver@example.com", "Delivery Staff")
+        self.client.post(f"/staff/routes/{route.pk}/update/", {"action": "assign", "staff": driver.pk})
+        route.refresh_from_db()
+        self.assertEqual(route.status, Route.READY)
+        lifecycle.change_status(a, OrderStatus.DISPATCHED)
+        route.refresh_from_db()
+        self.assertEqual(route.status, Route.IN_PROGRESS)
+        lifecycle.change_status(a, OrderStatus.FAILED, reason="Customer not available")
+        lifecycle.change_status(a, OrderStatus.RESCHEDULED)
+        route.refresh_from_db()
+        self.assertEqual(route.status, Route.DONE)
+        # The rescheduled order can now go on a new route.
+        self.client.post("/staff/routes/new/", {"method": "pin", "pincode": "500081"})
+        self.assertEqual(a.route_stops.count(), 2)

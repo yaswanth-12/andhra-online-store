@@ -22,7 +22,7 @@ class Banner(models.Model):
     link_text = models.CharField(max_length=40, default="Shop now")
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField("Active", default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 
     objects = BannerQuerySet.as_manager()

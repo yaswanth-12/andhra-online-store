@@ -114,7 +114,11 @@ def route_create(request):
     except (ValueError, json.JSONDecodeError) as e:
         messages.error(request, str(e))
         return redirect("backoffice:map")
-    messages.success(request, f"Route created with {route.stops.count()} stops.")
+    n = route.stops.count()
+    msg = f"Route created with {n} stop{'s' if n != 1 else ''}."
+    if route.skipped:
+        msg += f" {len(route.skipped)} order(s) were left out because they are already on another route."
+    messages.success(request, msg)
     return redirect("backoffice:route", route.pk)
 
 
@@ -184,7 +188,8 @@ def route_update(request, pk):
         elif action == "assign":
             staff = delivery_staff().filter(pk=request.POST.get("staff") or 0).first()
             route.staff = staff
-            route.status = Route.READY if staff else Route.DRAFT
+            if route.status in (Route.DRAFT, Route.READY):
+                route.status = Route.READY if staff else Route.DRAFT
             route.save(update_fields=["staff", "status", "updated_at"])
             from orders import lifecycle
 

@@ -1,0 +1,2 @@
+{% extends "admin/change_list.html" %}{% load bo_help %}
+{% block object-tools %}{{ block.super }}<div class="help-clear"></div>{% with help_key=opts.app_label|add:"."|add:opts.model_name %}{% page_help help_key %}{% endwith %}{% endblock %}

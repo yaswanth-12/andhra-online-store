@@ -1,7 +1,8 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}Reports{% endblock %}
 {% block content %}
 <h1>Reports</h1>
+{% page_help %}
 <form class="filters-bar" method="get"><div><label for="rf">From</label><input id="rf" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div><div><label for="rt">To</label><input id="rt" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div><button class="btn btn-sm btn-primary">Update</button></form>
 <div class="kpis">
   <div class="kpi"><div class="label">Paid orders</div><div class="value">{{ r.totals.orders }}</div></div>
@@ -10,26 +11,26 @@
   <div class="kpi"><div class="label">Repeat customers</div><div class="value">{% if r.repeat.rate is not None %}{{ r.repeat.rate }}%{% else %}-{% endif %}</div></div>
   <div class="kpi"><div class="label">Refunded</div><div class="value">{{ r.refund_total|inr }}</div></div>
 </div>
-<div class="panels">
+<div class="panels dense">
   <section class="card"><div class="spread"><h2>Sales by product</h2><a class="small" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=products">CSV</a></div>
-    <table class="simple small"><thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th></tr></thead><tbody>{% for x in r.by_product %}<tr><td>{{ x.product_name }}</td><td class="num">{{ x.qty }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></section>
+    <div class="table-wrap"><table class="simple small"><thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th></tr></thead><tbody>{% for x in r.by_product %}<tr><td>{{ x.product_name }}</td><td class="num">{{ x.qty }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></div></section>
   <section class="card"><h2>Sales by category</h2>
-    <table class="simple small"><tbody>{% for x in r.by_category %}<tr><td>{{ x.variant__product__category__name|default:"(deleted)" }}</td><td class="num">{{ x.qty }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></section>
+    <div class="table-wrap"><table class="simple small"><tbody>{% for x in r.by_category %}<tr><td>{{ x.variant__product__category__name|default:"(deleted)" }}</td><td class="num">{{ x.qty }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></div></section>
   <section class="card"><div class="spread"><h2>Sales by PIN code</h2><a class="small" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=pins">CSV</a></div>
-    <table class="simple small"><tbody>{% for x in r.by_pin %}<tr><td>{{ x.pincode__code }} {{ x.pincode__area_name }}</td><td class="num">{{ x.orders }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></section>
+    <div class="table-wrap"><table class="simple small"><tbody>{% for x in r.by_pin %}<tr><td>{{ x.pincode__code }} {{ x.pincode__area_name }}</td><td class="num">{{ x.orders }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></div></section>
   <section class="card"><h2>Sales by area and city</h2>
-    <table class="simple small"><tbody>{% for x in r.by_area %}<tr><td>{{ x.pincode__area_name }}, {{ x.pincode__city }}</td><td class="num">{{ x.orders }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% endfor %}
-    {% for x in r.by_city %}<tr><th>{{ x.pincode__city }} total</th><th class="num">{{ x.orders }}</th><th class="num">{{ x.revenue|inr }}</th></tr>{% endfor %}</tbody></table></section>
+    <div class="table-wrap"><table class="simple small"><tbody>{% for x in r.by_area %}<tr><td>{{ x.pincode__area_name }}, {{ x.pincode__city }}</td><td class="num">{{ x.orders }}</td><td class="num">{{ x.revenue|inr }}</td></tr>{% endfor %}
+    {% for x in r.by_city %}<tr><th>{{ x.pincode__city }} total</th><th class="num">{{ x.orders }}</th><th class="num">{{ x.revenue|inr }}</th></tr>{% endfor %}</tbody></table></div></section>
   <section class="card"><h2>Delivery outcomes</h2><p>Delivered {{ r.delivery.delivered }} · Failed {{ r.delivery.failed }}</p>
-    <table class="simple small"><thead><tr><th>Failure reason</th><th class="num">Count</th></tr></thead><tbody>{% for reason, n in r.fail_reasons %}<tr><td>{{ reason }}</td><td class="num">{{ n }}</td></tr>{% empty %}<tr><td class="muted">No failures.</td></tr>{% endfor %}</tbody></table></section>
-  <section class="card"><div class="spread"><h2>GST summary</h2><a class="small" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=gst">CSV</a></div>
-    <table class="simple small"><thead><tr><th>Rate</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th></tr></thead><tbody>{% for rate, v in r.gst %}<tr><td>{{ rate|floatformat:"-2" }}%</td><td class="num">{{ v.taxable|inr }}</td><td class="num">{{ v.cgst|inr }}</td><td class="num">{{ v.sgst|inr }}</td><td class="num">{{ v.igst|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></section>
+    <div class="table-wrap"><table class="simple small"><thead><tr><th>Failure reason</th><th class="num">Count</th></tr></thead><tbody>{% for reason, n in r.fail_reasons %}<tr><td>{{ reason }}</td><td class="num">{{ n }}</td></tr>{% empty %}<tr><td class="muted">No failures.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="card panel-wide"><div class="spread"><h2>GST summary</h2><a class="small" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=gst">CSV</a></div>
+    <div class="table-wrap"><table class="simple small"><thead><tr><th>Rate</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th></tr></thead><tbody>{% for rate, v in r.gst %}<tr><td>{{ rate|floatformat:"-2" }}%</td><td class="num">{{ v.taxable|inr }}</td><td class="num">{{ v.cgst|inr }}</td><td class="num">{{ v.sgst|inr }}</td><td class="num">{{ v.igst|inr }}</td></tr>{% empty %}<tr><td class="muted">No sales.</td></tr>{% endfor %}</tbody></table></div></section>
   <section class="card"><h2>Refunds and cancellations</h2><p>Cancelled orders {{ r.cancellations }} · Returned {{ r.returns }} · Refunded {{ r.refund_total|inr }}</p>
-    <table class="simple small"><tbody>{% for x in r.refunds %}<tr><td>{{ x.order.number }}</td><td>{{ x.reason }}</td><td class="num">{{ x.amount|inr }}</td><td>{{ x.get_status_display }}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
+    <div class="table-wrap"><table class="simple small"><tbody>{% for x in r.refunds %}<tr><td>{{ x.order.number }}</td><td>{{ x.reason }}</td><td class="num">{{ x.amount|inr }}</td><td>{{ x.get_status_display }}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></div></section>
   <section class="card"><h2>Repeat purchases</h2><p>{{ r.repeat.repeat }} of {{ r.repeat.buyers }} paying customers have ordered more than once (all time).</p></section>
   <section class="card"><div class="spread"><h2>Inventory valuation</h2><a class="small" href="?export=inventory">CSV</a></div><p class="value" style="font-size:1.4rem;font-weight:800">{{ r.inventory_total|inr }}</p><p class="small muted">Valued at batch cost where recorded, otherwise at the default selling price.</p></section>
-  <section class="card"><div class="spread"><h2>Demand by PIN code</h2><a class="small" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=demand">CSV</a></div>
-    <table class="simple small"><thead><tr><th>PIN</th><th>Status</th><th class="num">Sign-ups</th><th class="num">Searches</th><th class="num">Orders</th></tr></thead><tbody>{% for d in r.demand %}<tr><td>{{ d.code }}</td><td>{{ d.status }}</td><td class="num">{{ d.signups }}</td><td class="num">{{ d.searches }}</td><td class="num">{{ d.orders }}</td></tr>{% empty %}<tr><td class="muted">No data.</td></tr>{% endfor %}</tbody></table>
+  <section class="card panel-wide"><div class="spread"><h2>Demand by PIN code</h2><a class="small" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=demand">CSV</a></div>
+    <div class="table-wrap"><table class="simple small"><thead><tr><th>PIN</th><th>Status</th><th class="num">Sign-ups</th><th class="num">Searches</th><th class="num">Orders</th></tr></thead><tbody>{% for d in r.demand %}<tr><td>{{ d.code }}</td><td>{% if d.status == "active" %}Active{% elif d.status == "coming_soon" %}Coming soon{% elif d.status == "inactive" %}Inactive{% else %}Not in register{% endif %}</td><td class="num">{{ d.signups }}</td><td class="num">{{ d.searches }}</td><td class="num">{{ d.orders }}</td></tr>{% empty %}<tr><td class="muted">No data.</td></tr>{% endfor %}</tbody></table></div>
     <p class="small muted">Areas with many sign-ups and searches but no service are the best candidates to open next.</p></section>
 </div>
 {% endblock %}

@@ -1,16 +1,27 @@
-{% extends "backoffice/base.html" %}
+{% extends "backoffice/base.html" %}{% load bo_help %}
 {% block title %}{% if pin %}PIN {{ pin.code }}{% else %}Add PIN code{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if pin %}PIN code {{ pin.code }}{% else %}Add PIN code{% endif %}</h1>
+{% page_help %}
 <form method="post" class="card" style="max-width:900px">{% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
-  <div class="grid-2">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div>
-  <p class="small muted">Setting a PIN code to <strong>Inactive</strong> blocks new orders straight away and flags its open orders for review. Setting it to <strong>Active</strong> lets you email everyone on its notify list.</p>
-  <h2 style="font-size:1.15rem">Delivery slots</h2>
+  <fieldset class="form-section"><legend>Area</legend>
+    <div class="grid-2">{% for field in form %}{% if field.name in "code city area_name group" %}{% include "partials/field.html" %}{% endif %}{% endfor %}</div></fieldset>
+  <fieldset class="form-section"><legend>Can customers order here?</legend>
+    <div class="grid-2">{% include "partials/field.html" with field=form.status %}
+      <p class="small muted" style="align-self:center;margin:0"><strong>Active</strong> takes orders. <strong>Coming soon</strong> shows the area and collects
+        notify sign-ups only. <strong>Inactive</strong> blocks new orders straight away and flags open orders for review.</p></div></fieldset>
+  <fieldset class="form-section"><legend>Delivery charge and timing</legend>
+    <div class="grid-2">{% for field in form %}{% if field.name in "delivery_charge free_delivery_threshold estimated_delivery_days same_day_cutoff delivery_method" %}{% include "partials/field.html" %}{% endif %}{% endfor %}</div></fieldset>
+  <fieldset class="form-section"><legend>Map position</legend>
+    <div class="grid-2">{% include "partials/field.html" with field=form.centroid_lat %}{% include "partials/field.html" with field=form.centroid_lng %}</div></fieldset>
+  <fieldset class="form-section"><legend>Delivery slots</legend>
+    {% include "partials/field.html" with field=form.offers_slots %}
   {{ formset.management_form }}
-  <table class="simple"><thead><tr><th>Label</th><th>Start</th><th>End</th><th>Active</th><th>Delete</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="simple slot-table"><thead><tr><th>Label</th><th>Start</th><th>End</th><th>Active</th><th>Delete</th></tr></thead><tbody>
   {% for f in formset %}<tr>{{ f.id }}<td>{{ f.label }}{{ f.label.errors }}</td><td>{{ f.start_time }}</td><td>{{ f.end_time }}</td><td>{{ f.is_active }}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>{% endfor %}
-  </tbody></table>
+  </tbody></table></div>
+  <p class="small muted">Fill in the empty row to add a slot. Untick Active to stop offering a slot without losing it.</p></fieldset>
   <p style="margin-top:1rem"><button class="btn btn-primary">Save</button> <a href="{% url 'backoffice:pins' %}">Cancel</a></p>
   {% if pin %}<p class="small"><a href="{% url 'backoffice:matrix' %}?by=pin">Products and prices for this PIN</a> · <a href="{% url 'backoffice:notify_preview' pin.code %}">Notify list email</a></p>{% endif %}
 </form>

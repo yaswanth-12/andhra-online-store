@@ -1,9 +1,9 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}Availability{% endblock %}
 {% block content %}
 <div class="spread"><h1>Product availability</h1>
   <nav class="tabs"><a href="?by=group" aria-selected="{% if by == 'group' %}true{% else %}false{% endif %}">By PIN group</a><a href="?by=pin" aria-selected="{% if by == 'pin' %}true{% else %}false{% endif %}">By PIN code</a></nav></div>
-<p class="small">Each product has a default: <strong>available everywhere</strong> or <strong>only where switched on</strong>. Cells override the default. Click a cell to cycle Default &rarr; On &rarr; Off. A PIN code rule beats a PIN group rule. Pack-size rules and PIN prices are edited on the <a href="/backoffice/catalog/product/">product page</a>. Products with no stock are not deliverable anywhere, whatever this grid says.</p>
+{% page_help %}
 <div class="card table-wrap">
 <table class="simple matrix" data-matrix data-by="{{ by }}" data-url="{% url 'backoffice:matrix_set' %}">
   <thead><tr><th class="prod">Product</th><th>Default</th>{% for c in cols %}<th title="{{ c }}">{% if by == 'group' %}{{ c.name }}{% else %}{{ c.code }}<br><span class="small muted">{{ c.area_name }}</span>{% endif %}</th>{% endfor %}</tr></thead>

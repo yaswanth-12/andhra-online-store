@@ -1,8 +1,9 @@
-{% extends "backoffice/base.html" %}{% load static %}
+{% extends "backoffice/base.html" %}{% load static bo_help %}
 {% block title %}Order map{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><link rel="stylesheet" href="{% static 'vendor/markercluster/MarkerCluster.css' %}"><link rel="stylesheet" href="{% static 'vendor/markercluster/MarkerCluster.Default.css' %}">{% endblock %}
 {% block content %}
 <div class="spread"><h1>Order map</h1><span class="small"><span class="prio urgent">Urgent</span> <span class="prio high">High</span> <span class="prio normal">Normal</span></span></div>
+{% page_help %}
 <form class="filters-bar" id="map-filters">
   <div><label for="ms">Status</label><select id="ms" name="status"><option value="">All open</option>{% for k, l in statuses %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
   <div><label for="md">Order date</label><input id="md" type="date" name="date"></div>

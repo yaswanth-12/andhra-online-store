@@ -1,7 +1,8 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}{{ c }}{% endblock %}
 {% block content %}
 <h1>{{ c.full_name|default:c }}</h1>
+{% page_help %}
 <div class="panels">
   <section class="card"><h2>Profile</h2><p>Email: {{ c.email|default:"-" }}<br>Phone: {{ c.phone|default:"-" }}<br>Default PIN: {{ c.preferred_pincode|default:"-" }}<br>Joined {{ c.date_joined|date:"d M Y" }} · Last login {{ c.last_login|date:"d M Y"|default:"never" }}</p></section>
   <section class="card"><h2>Addresses</h2>{% for a in addresses %}<p class="small">{% if a.is_default %}<strong>Default:</strong> {% endif %}{{ a.full_name }}, {{ a.phone }}<br>{{ a.one_line }}</p>{% empty %}<p class="muted">None.</p>{% endfor %}</section>

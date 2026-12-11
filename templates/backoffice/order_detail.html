@@ -1,4 +1,4 @@
-{% extends "backoffice/base.html" %}{% load static store %}
+{% extends "backoffice/base.html" %}{% load static store bo_help %}
 {% block title %}Order {{ order.number }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 {% block content %}
@@ -18,6 +18,7 @@
   {% if order.is_express %}<span class="badge badge-gold">Express</span>{% endif %}
   {% if order.is_perishable %}<span class="badge badge-muted">Perishable</span>{% endif %}
 </div>
+{% page_help %}
 
 {% if order.needs_review %}
 <div class="alert alert-error"><div><strong>Flagged for review.</strong><br>{{ order.review_reason|linebreaksbr }}
@@ -109,10 +110,15 @@
   </section>
 
   <section class="card"><h2>Payments and refunds</h2>
-    <table class="simple small"><tbody>
-      {% for p in payments %}<tr><td style="white-space:nowrap">{{ p.created_at|date:"d M" }}<br><span class="small muted">{{ p.created_at|date:"g:i A" }}</span></td><td>{{ p.gateway }} {{ p.gateway_payment_id|default:p.gateway_order_id }}</td><td>{{ p.method }}</td><td>{{ p.get_status_display }}{% if p.error_reason %}: {{ p.error_reason }}{% endif %}</td></tr>{% endfor %}
-      {% for r in refunds %}<tr><td style="white-space:nowrap">{{ r.created_at|date:"d M" }}<br><span class="small muted">{{ r.created_at|date:"g:i A" }}</span></td><td>Refund {{ r.gateway_refund_id }}</td><td>{{ r.amount|inr }}</td><td>{{ r.get_status_display }}{% if r.error %}: {{ r.error }}{% endif %}</td></tr>{% endfor %}
-    </tbody></table>
+    <ul class="pay-list">
+      {% for p in payments %}<li><div class="pay-head"><strong>Payment{% if p.method %} · {{ p.method|upper }}{% endif %}</strong><span class="badge {% if p.status == 'success' %}badge-green{% else %}badge-muted{% endif %}">{{ p.get_status_display }}</span></div>
+        <span class="small muted">{{ p.created_at|date:"d M, g:i A" }} · {{ p.gateway }}</span>
+        <span class="pay-ref">{{ p.gateway_payment_id|default:p.gateway_order_id }}</span>{% if p.error_reason %}<span class="small" style="color:var(--error)">{{ p.error_reason }}</span>{% endif %}</li>{% endfor %}
+      {% for r in refunds %}<li><div class="pay-head"><strong>Refund {{ r.amount|inr }}</strong><span class="badge badge-muted">{{ r.get_status_display }}</span></div>
+        <span class="small muted">{{ r.created_at|date:"d M, g:i A" }}</span>
+        <span class="pay-ref">{{ r.gateway_refund_id }}</span>{% if r.error %}<span class="small" style="color:var(--error)">{{ r.error }}</span>{% endif %}</li>{% endfor %}
+      {% if not payments and not refunds %}<li class="small muted">No payment attempts yet.</li>{% endif %}
+    </ul>
     <p class="small muted">Card and bank details are never stored or shown.</p>
   </section>
 </div>

@@ -1,8 +1,9 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}Orders{% endblock %}
 {% block content %}
 <div class="spread"><h1>Orders</h1>
   <div class="toolbar-actions">{% if perms.orders.export_orders %}<a class="btn btn-secondary btn-sm" href="{% url 'backoffice:orders_export' %}?{{ querystring }}">Export CSV</a>{% endif %}</div></div>
+{% page_help %}
 <form class="filters-bar" method="get">
   <div><label for="fq">Search</label><input id="fq" type="search" name="q" value="{{ f.q }}" placeholder="Order, name, phone"></div>
   <div><label for="fs">Status</label><select id="fs" name="status"><option value="">All</option>{% for k, l in statuses %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
@@ -11,7 +12,7 @@
   <div><label for="fst">Staff</label><select id="fst" name="staff"><option value="">All</option>{% for s in staff %}<option value="{{ s.pk }}" {% if f.staff == s.pk|stringformat:'s' %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
   <div><label for="fd1">From</label><input id="fd1" type="date" name="date_from" value="{{ f.date_from }}"></div>
   <div><label for="fd2">To</label><input id="fd2" type="date" name="date_to" value="{{ f.date_to }}"></div>
-  <label class="check" style="align-self:center"><input type="checkbox" name="review" value="1" {% if f.review == '1' %}checked{% endif %}> <span>Flagged only</span></label>
+  <label class="filter-check"><input type="checkbox" name="review" value="1" {% if f.review == '1' %}checked{% endif %}> <span>Flagged only</span></label>
   <button class="btn btn-primary btn-sm">Filter</button> <a href="{% url 'backoffice:orders' %}" class="small">Reset</a>
 </form>
 <div class="card table-wrap" data-live="{% url 'backoffice:orders_changed' %}" data-latest="{{ latest.isoformat }}">

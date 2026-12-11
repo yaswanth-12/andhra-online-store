@@ -49,8 +49,8 @@ class PinCode(models.Model):
     delivery_method = models.CharField(max_length=20, choices=METHOD_CHOICES, default=OWN_STAFF)
     offers_slots = models.BooleanField(default=False)
 
-    centroid_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    centroid_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    centroid_lat = models.DecimalField("Map centre latitude", max_digits=9, decimal_places=6, null=True, blank=True)
+    centroid_lng = models.DecimalField("Map centre longitude", max_digits=9, decimal_places=6, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -87,7 +87,7 @@ class DeliverySlot(models.Model):
     label = models.CharField(max_length=60, help_text='For example "Morning 9 AM - 12 PM".')
     start_time = models.TimeField()
     end_time = models.TimeField()
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField("Active", default=True)
 
     class Meta:
         ordering = ["start_time"]

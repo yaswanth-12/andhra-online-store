@@ -1,7 +1,8 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}Customers{% endblock %}
 {% block content %}
 <h1>Customers</h1>
+{% page_help %}
 {% if open_requests %}<section class="card" style="margin-bottom:1rem"><h2>Open support requests</h2><ul>{% for r in open_requests %}<li><a href="{% url 'backoffice:order' r.order.number %}">{{ r.order.number }}</a>: {{ r.get_kind_display }} · {{ r.reason|truncatechars:80 }}</li>{% endfor %}</ul></section>{% endif %}
 <form class="filters-bar" method="get"><div><label for="cq">Search name, email or phone</label><input id="cq" type="search" name="q" value="{{ q }}"></div><button class="btn btn-sm btn-primary">Search</button></form>
 <div class="card table-wrap"><table class="simple"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>PIN</th><th class="num">Orders</th><th class="num">Spent</th><th>Joined</th></tr></thead>

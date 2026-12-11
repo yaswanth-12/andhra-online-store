@@ -90,11 +90,39 @@ def _recompute(route):
     route.save(update_fields=["total_distance_km", "total_minutes", "updated_at"])
 
 
+FINISHED = ("delivered", "failed", "rescheduled", "returned", "cancelled")
+
+
+def sync_route_status(order):
+    """Move routes along with their orders: In progress once a stop is dispatched,
+    Done once every stop has an outcome."""
+    for route in Route.objects.filter(stops__order=order).exclude(status=Route.DONE).distinct():
+        statuses = list(route.stops.values_list("order__status", flat=True))
+        if statuses and all(st in FINISHED for st in statuses):
+            new = Route.DONE
+        elif any(st in ("dispatched",) + FINISHED for st in statuses):
+            new = Route.IN_PROGRESS
+        else:
+            continue
+        if new != route.status:
+            route.status = new
+            route.save(update_fields=["status", "updated_at"])
+
+
 @transaction.atomic
 def build_route(orders, *, name, method, route_date=None, staff=None, polygon=None, user=None):
     orders = [o for o in orders if o.status in ROUTABLE_STATUSES and o.latitude is not None]
     if not orders:
         raise ValueError("No orders that can be routed were selected.")
+    # An order belongs to one open route at a time, so it is never planned twice.
+    # A rescheduled order is free again once its earlier run has started.
+    taken = set(RouteStop.objects.filter(order__in=orders).exclude(route__status=Route.DONE)
+                .exclude(order__status="rescheduled", route__status=Route.IN_PROGRESS)
+                .values_list("order_id", flat=True))
+    skipped = [o for o in orders if o.id in taken]
+    orders = [o for o in orders if o.id not in taken]
+    if not orders:
+        raise ValueError("These orders are already on another route. Remove them from that route first.")
     from logistics.priority import refresh_priority
 
     for o in orders:
@@ -106,6 +134,7 @@ def build_route(orders, *, name, method, route_date=None, staff=None, polygon=No
         RouteStop.objects.create(route=route, order=o, sequence=i)
     _recompute(route)
     audit.log("route.create", route, {"orders": [o.number for o in seq], "method": method}, user=user)
+    route.skipped = skipped
     return route
 
 

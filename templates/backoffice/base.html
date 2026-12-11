@@ -3,36 +3,13 @@
 <title>{% block title %}Back office{% endblock %} · {{ site.store_name }}</title>
 <link rel="icon" href="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/logo.svg' %}{% endif %}">
 <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/site.css' %}">{% with css=site.brand_css %}{% if css %}<style>{{ css|safe }}</style>{% endif %}{% endwith %}{% block head %}{% endblock %}</head>
+<link rel="stylesheet" href="{% static 'css/site.css' %}"><link rel="stylesheet" href="{% static 'css/page-help.css' %}">{% with css=site.brand_css %}{% if css %}<style>{{ css|safe }}</style>{% endif %}{% endwith %}{% block head %}{% endblock %}</head>
 <body class="staff-body">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="staff-shell">
   <nav class="staff-nav" aria-label="Back office">
     <span class="brand-name">{{ site.store_name }}<small>Back office</small></span>
-    {% with n=request.resolver_match.url_name p=perms %}
-    <ul>
-      {% if p.orders.view_dashboard %}<li><a href="{% url 'backoffice:dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>{% endif %}
-      {% if p.orders.view_order %}<li><a href="{% url 'backoffice:orders' %}" {% if n == 'orders' or n == 'order' %}aria-current="page"{% endif %}>Orders</a></li>{% endif %}
-      {% if p.orders.plan_routes %}<li><a href="{% url 'backoffice:map' %}" {% if n == 'map' %}aria-current="page"{% endif %}>Order map</a></li>
-      <li><a href="{% url 'backoffice:routes' %}" {% if n == 'routes' or n == 'route' %}aria-current="page"{% endif %}>Routes</a></li>{% endif %}
-      {% if p.orders.deliver_orders %}<li><a href="{% url 'backoffice:delivery' %}" {% if n == 'delivery' %}aria-current="page"{% endif %}>My deliveries</a></li>{% endif %}
-      {% if p.locations.view_pincode or p.catalog.view_stockbatch %}<li class="nav-section">Catalogue</li>{% endif %}
-      {% if p.locations.view_pincode %}<li><a href="{% url 'backoffice:pins' %}" {% if n == 'pins' or n == 'pin_edit' or n == 'pin_new' or n == 'pin_upload' %}aria-current="page"{% endif %}>PIN codes</a></li>{% endif %}
-      {% if p.catalog.view_productavailability %}<li><a href="{% url 'backoffice:matrix' %}" {% if n == 'matrix' %}aria-current="page"{% endif %}>Availability</a></li>{% endif %}
-      {% if p.catalog.view_stockbatch %}<li><a href="{% url 'backoffice:inventory' %}" {% if n == 'inventory' %}aria-current="page"{% endif %}>Inventory</a></li>{% endif %}
-      {% if p.catalog.change_product %}<li><a href="/backoffice/catalog/product/">Products and prices</a></li>{% endif %}
-      {% if p.locations.view_notifysignup %}<li><a href="{% url 'backoffice:notify' %}" {% if n == 'notify' or n == 'notify_preview' %}aria-current="page"{% endif %}>Notify list</a></li>{% endif %}
-      {% if p.accounts.view_user or p.orders.view_reports or p.content.change_banner %}<li class="nav-section">Business</li>{% endif %}
-      {% if p.accounts.view_user %}<li><a href="{% url 'backoffice:customers' %}" {% if n == 'customers' or n == 'customer' %}aria-current="page"{% endif %}>Customers</a></li>{% endif %}
-      {% if p.orders.view_reports %}<li><a href="{% url 'backoffice:reports' %}" {% if n == 'reports' %}aria-current="page"{% endif %}>Reports</a></li>{% endif %}
-      {% if p.content.change_banner %}<li><a href="/backoffice/content/banner/">Banners and campaigns</a></li><li><a href="/backoffice/content/post/">Recipes and blog</a></li>{% endif %}
-      {% if p.orders.change_coupon %}<li><a href="/backoffice/orders/coupon/">Coupons</a></li>{% endif %}
-      {% if user.is_superuser %}<li><a href="/backoffice/core/sitesettings/1/change/">Settings</a></li><li><a href="/backoffice/core/holiday/">Holidays</a></li><li><a href="/backoffice/accounts/user/">Staff and roles</a></li><li><a href="/backoffice/core/auditlog/">Audit log</a></li>{% endif %}
-      <li class="nav-section">{{ user }}</li>
-      <li><a href="/">View store</a></li>
-      <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="linklike" style="color:#EEE;padding:.45rem .7rem;text-decoration:none;font-weight:600">Sign out</button></form></li>
-    </ul>
-    {% endwith %}
+    {% include "backoffice/_nav_links.html" %}
   </nav>
   <main id="main" class="staff-main">
     {% if messages %}{% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}error{% elif m.tags == 'success' %}success{% elif m.tags == 'warning' %}warning{% else %}info{% endif %}" role="status">{{ m }}</div>{% endfor %}{% endif %}
@@ -40,5 +17,6 @@
   </main>
 </div>
 <script src="{% static 'js/site.js' %}" defer></script>
+<script src="{% static 'js/page-help.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body></html>

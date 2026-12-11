@@ -1,12 +1,13 @@
-{% extends "backoffice/base.html" %}{% load store %}
+{% extends "backoffice/base.html" %}{% load store bo_help %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <div class="spread"><h1>Dashboard</h1>
   <nav class="tabs" aria-label="Period"><a href="?view=daily" aria-selected="{% if view != 'monthly' %}true{% else %}false{% endif %}">Daily</a><a href="?view=monthly" aria-selected="{% if view == 'monthly' %}true{% else %}false{% endif %}">This month</a></nav></div>
+{% page_help %}
 <div class="kpis">
   <div class="kpi"><div class="label">Today's orders</div><div class="value">{{ today_orders }}</div></div>
   <div class="kpi"><div class="label">Today's revenue</div><div class="value">{{ today_revenue|inr }}</div></div>
-  <div class="kpi"><div class="label">{% if view == 'monthly' %}Month{% else %}Today{% endif %}: orders / revenue</div><div class="value">{{ period_orders }} · {{ period_revenue|inr }}</div></div>
+  {% if view == 'monthly' %}<div class="kpi"><div class="label">This month: orders / revenue</div><div class="value">{{ period_orders }} · {{ period_revenue|inr }}</div></div>{% endif %}
   <a class="kpi alert-kpi" href="{% url 'backoffice:orders' %}?status=paid" style="text-decoration:none"><div class="label">Awaiting confirmation</div><div class="value">{{ awaiting_confirm }}</div></a>
   <a class="kpi" href="{% url 'backoffice:orders' %}" style="text-decoration:none"><div class="label">Pending dispatch</div><div class="value">{{ pending_dispatch }}</div></a>
   <a class="kpi alert-kpi" href="{% url 'backoffice:orders' %}?review=1" style="text-decoration:none"><div class="label">Flagged for review</div><div class="value">{{ needs_review }}</div></a>

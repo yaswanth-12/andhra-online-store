@@ -434,3 +434,29 @@ input[type=date], input[type=time], input[type=datetime-local] { min-width: 0; }
 .pin-picker .picker-item[hidden] { display: none; }
 .drag-handle { cursor: grab; color: var(--brown-muted); font-size: 1.1rem; letter-spacing: -.3em; padding: .2rem .4rem; user-select: none; }
 tr.dragging { opacity: .5; background: var(--cream); }
+
+.pay-list { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.pay-list li { display: flex; flex-direction: column; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.pay-head { display: flex; justify-content: space-between; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.pay-ref { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; color: var(--brown-muted); overflow-wrap: anywhere; }
+.filters-bar .filter-check { display: inline-flex; align-items: center; gap: .45rem; height: 2.5rem; padding: 0 .75rem; border: 1.5px solid var(--line); border-radius: 10px; background: var(--white); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.filters-bar .filter-check input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--maroon); }
+.filters-bar .filter-check:has(input:checked) { border-color: var(--maroon); background: #FFF9F2; }
+.nowrap { white-space: nowrap; }
+.panel-h { font-size: 1.05rem; margin: 1.1rem 0 .45rem; }
+.assign-form { display: flex; gap: .5rem; flex-wrap: wrap; }
+.assign-form select { flex: 1 1 12rem; }
+.form-section { border: 0; border-top: 1px solid var(--line); padding: .9rem 0 .25rem; margin: 0; min-width: 0; }
+.form-section:first-of-type { border-top: 0; padding-top: 0; }
+.form-section > legend { font-family: var(--font-display); font-size: 1.1rem; padding: 0 .4rem 0 0; color: var(--brown); }
+.slot-table input[type=checkbox], .staff-main td input[type=checkbox] { width: 1.1rem; height: 1.1rem; accent-color: var(--maroon); }
+.upload-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.upload-row input[type=file] { flex: 1 1 18rem; width: auto; }
+.csv-cols code { font-size: .82rem; }
+@media (min-width: 1100px) { .panels > .panel-wide { grid-column: span 2; } }
+.panels > .card { min-width: 0; }
+.panels > .card > table, .panels > .card > .table-wrap { width: 100%; }
+.card .spread > h2 { margin-bottom: .4rem; }
+.panels-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.panels.align-start { align-items: start; }
+.panels.dense { grid-auto-flow: dense; }
