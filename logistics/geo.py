@@ -62,7 +62,7 @@ def _nominatim(order):
     r = requests.get(
         "https://nominatim.openstreetmap.org/search",
         params={"q": _query(order), "format": "jsonv2", "addressdetails": 1, "limit": 1, "countrycodes": "in"},
-        headers={"User-Agent": "andhra-online-store/1.0"}, timeout=8,
+        headers={"User-Agent": os.environ.get("NOMINATIM_USER_AGENT", "andhra-online-store/1.0")}, timeout=8,
     )
     r.raise_for_status()
     data = r.json()

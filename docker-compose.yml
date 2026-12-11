@@ -1,0 +1,42 @@
+# One-server setup: Postgres, the app, a scheduler for the cron jobs, and Caddy for automatic HTTPS.
+# For a managed database, delete the `db` service and point DATABASE_URL at it in .env.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: andhra
+      POSTGRES_USER: andhra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [db]
+    volumes: [media:/app/media]
+
+  scheduler:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [db]
+    volumes: [media:/app/media, ./backups:/backups]
+    command: ["sh", "deploy/scheduler.sh"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: [DOMAIN=${DOMAIN:?set DOMAIN in .env}]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy_data:/data
+    depends_on: [web]
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
