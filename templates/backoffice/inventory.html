@@ -10,7 +10,7 @@
     <table class="simple small"><tbody>{% for b in near %}<tr><td>{{ b.variant }} · {{ b.batch_code }}</td><td class="num">{{ b.quantity }}</td><td class="{% if b.is_expired %}flag{% endif %}">{{ b.best_before|date:"d M Y" }}{% if b.is_expired %} expired{% endif %}</td></tr>{% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></section>
   {% if perms.catalog.add_stockbatch %}
   <section class="card"><h2>Receive stock</h2>
-    <form method="post" class="grid-2">{% csrf_token %}<input type="hidden" name="form" value="receive">
+    <form method="post" class="grid-2 form-grid">{% csrf_token %}<input type="hidden" name="form" value="receive">
       {% for field in receive %}{% include "partials/field.html" %}{% endfor %}
       <div><button class="btn btn-primary btn-sm">Add batch</button></div></form></section>
   {% endif %}

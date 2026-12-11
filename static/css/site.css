@@ -111,9 +111,35 @@ main { padding: 1.5rem 0 4rem; min-height: 60vh; }
 .field label, .field legend { display: block; font-weight: 700; margin-bottom: .3rem; font-size: .95rem; }
 .field .help { font-size: .85rem; color: var(--brown-muted); margin-top: .25rem; }
 .field .error, .errorlist { color: var(--error); font-size: .88rem; margin: .25rem 0 0; padding: 0; list-style: none; font-weight: 600; }
-input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=search], input[type=url],
+input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week], input[type=file], select, textarea {
   width: 100%; padding: .65rem .8rem; border: 1.5px solid #CDBB9F; border-radius: 10px; background: var(--white); color: var(--brown); font: inherit;
 }
+/* Date and time fields: same box as every other field, branded calendar icon and picker accent. */
+input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week] {
+  line-height: 1.5; accent-color: var(--maroon); color-scheme: light; cursor: text;
+  -webkit-appearance: none; appearance: none; display: block;
+}
+input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align: left; }
+input[type=date]::-webkit-datetime-edit, input[type=time]::-webkit-datetime-edit, input[type=datetime-local]::-webkit-datetime-edit { padding: 0; }
+input[type=date]::-webkit-datetime-edit-fields-wrapper, input[type=time]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-calendar-picker-indicator, input[type=datetime-local]::-webkit-calendar-picker-indicator {
+  cursor: pointer; opacity: .75; padding: .2rem; border-radius: 6px;
+  /* tints the default black icon to the brand maroon */
+  filter: invert(14%) sepia(52%) saturate(3400%) hue-rotate(345deg) brightness(88%) contrast(95%);
+}
+input[type=date]::-webkit-calendar-picker-indicator:hover, input[type=time]::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: rgba(122, 31, 31, .08); }
+/* One height for every single-line field and select, so rows of mixed fields line up. */
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=search], input[type=url],
+input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week], input[type=file], select:not([multiple]) {
+  height: 3rem;
+}
+input[type=file] { padding: .45rem .6rem; cursor: pointer; }
+input[type=file]::file-selector-button {
+  font: inherit; font-weight: 700; margin-right: .8rem; padding: .4rem .9rem; border: 1.5px solid var(--maroon); border-radius: 8px;
+  background: var(--white); color: var(--maroon); cursor: pointer;
+}
+input[type=file]::file-selector-button:hover { background: var(--maroon); color: var(--white); }
 input:focus, select:focus, textarea:focus { border-color: var(--maroon); outline: 3px solid rgba(217, 164, 4, .45); outline-offset: 0; }
 .field.has-error input, .field.has-error select, .field.has-error textarea { border-color: var(--error); background: var(--error-soft); }
 .check { display: flex; gap: .6rem; align-items: flex-start; font-weight: 500; }
@@ -339,7 +365,8 @@ table.simple td.num, table.simple th.num { text-align: right; }
 .panels { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
 .filters-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; background: var(--white); border: 1px solid var(--line); padding: .75rem; border-radius: 12px; margin-bottom: 1rem; }
 .filters-bar label { font-size: .78rem; font-weight: 700; display: block; }
-.filters-bar select, .filters-bar input { width: auto; padding: .4rem .55rem; }
+.filters-bar select:not([multiple]), .filters-bar input:not([type=checkbox]):not([type=radio]) { width: auto; padding: .4rem .55rem; height: 2.5rem; }
+.filters-bar input[type=date] { min-width: 10.5rem; }
 .prio { display: inline-flex; align-items: center; gap: .35rem; font-weight: 800; font-size: .82rem; }
 .prio::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: #777; }
 .prio.urgent::before { background: #C62828; } .prio.high::before { background: #E0A100; } .prio.normal::before { background: #2E7D32; }
@@ -367,3 +394,10 @@ table.simple td.num, table.simple th.num { text-align: right; }
 .delivery-card a.tel { font-size: 1.05rem; font-weight: 800; }
 .toolbar-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 @media print { .staff-nav, .no-print { display: none !important; } .staff-shell { display: block; } .route-map { height: 160mm; } }
+/* Two-column forms: line fields up along the bottom, so a label that wraps onto two lines
+   (e.g. "Manufactured on (optional)") does not push its field out of line with its neighbour. */
+.form-grid { align-items: end; column-gap: 1rem; }
+.form-grid > div:last-child { align-self: end; margin-bottom: 1rem; }
+.form-grid { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.form-grid > * { min-width: 0; }
+input[type=date], input[type=time], input[type=datetime-local] { min-width: 0; }
