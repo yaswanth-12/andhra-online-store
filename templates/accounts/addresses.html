@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Addresses · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="container account-layout">
+  {% include "accounts/_nav.html" %}
+  <section>
+    <div class="spread"><h1>Addresses</h1><a class="btn btn-primary btn-sm" href="{% url 'accounts:address_new' %}">Add address</a></div>
+    {% for a in addresses %}
+      <article class="card" style="margin-bottom:.75rem">
+        <div class="spread"><strong>{{ a.label|default:a.full_name }}</strong>{% if a.is_default %}<span class="badge badge-green">Default</span>{% endif %}</div>
+        <p class="small" style="margin:.4rem 0">{{ a.full_name }}, {{ a.phone }}<br>{{ a.one_line }}</p>
+        <div class="row"><a class="small" href="{% url 'accounts:address_edit' a.pk %}">Edit</a>
+          <form method="post" action="{% url 'accounts:address_delete' a.pk %}">{% csrf_token %}<button class="linklike small">Delete</button></form></div>
+      </article>
+    {% empty %}<p>No saved addresses yet.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

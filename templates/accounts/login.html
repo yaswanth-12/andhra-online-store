@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Sign in · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="narrow" style="max-width:480px"><div class="card">
+  <h1>Sign in</h1>
+  <div class="tabs" role="tablist">
+    <a href="?mode=otp{% if next %}&next={{ next|urlencode }}{% endif %}" role="tab" aria-selected="{% if mode != 'password' %}true{% else %}false{% endif %}">One-time code</a>
+    <a href="?mode=password{% if next %}&next={{ next|urlencode }}{% endif %}" role="tab" aria-selected="{% if mode == 'password' %}true{% else %}false{% endif %}">Password</a>
+  </div>
+  {% if mode != 'password' %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="mode" value="otp"><input type="hidden" name="next" value="{{ next }}">
+      <p class="small">We will send a 6-digit code to your email or mobile. New here? An account is created when you verify the code.</p>
+      {% include "partials/field.html" with field=otp_form.identifier %}
+      <button class="btn btn-primary btn-block">Send code</button>
+    </form>
+  {% else %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="mode" value="password"><input type="hidden" name="next" value="{{ next }}">
+      {% if pw_form.non_field_errors %}<div class="alert alert-error" role="alert">{{ pw_form.non_field_errors.0 }}</div>{% endif %}
+      {% include "partials/field.html" with field=pw_form.identifier %}
+      {% include "partials/field.html" with field=pw_form.password %}
+      <button class="btn btn-primary btn-block">Sign in</button>
+    </form>
+  {% endif %}
+  <p class="small" style="margin-top:1rem">No account? <a href="{% url 'accounts:register' %}">Create one</a>, or simply check out as a guest.</p>
+</div></div>
+{% endblock %}

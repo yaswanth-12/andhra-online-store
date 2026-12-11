@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Enter your code · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="narrow" style="max-width:480px"><div class="card">
+  <h1>Enter your code</h1>
+  <p>We sent a 6-digit code to <strong>{{ target }}</strong>. It expires in 10 minutes.</p>
+  <form method="post">{% csrf_token %}
+    {% include "partials/field.html" with field=form.code %}
+    <button class="btn btn-primary btn-block">Verify and continue</button>
+  </form>
+  <form method="post" style="margin-top:1rem">{% csrf_token %}<button class="linklike small" name="resend" value="1">Send a new code</button> · <a class="small" href="{% url 'accounts:login' %}">Use a different email or number</a></form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}Test payment gateway{% endblock %}
+{% block content %}
+<div class="narrow"><div class="card stack">
+  <p class="alert alert-warning">Test gateway for development only. No real money moves. In production this page is replaced by Razorpay Checkout.</p>
+  <h1>Pay {{ amount|inr:"always" }}</h1>
+  <p>Order {{ order.number }} · Method: {{ attempt.method|default:"upi"|upper }}</p>
+  <form method="post" class="stack">{% csrf_token %}
+    <button class="btn btn-primary btn-block" name="outcome" value="success">Simulate successful payment</button>
+    <button class="btn btn-secondary btn-block" name="outcome" value="fail">Simulate failed payment</button>
+    <button class="btn btn-secondary btn-block" name="outcome" value="cancel">Cancel and go back</button>
+    <details><summary class="small">More test cases</summary>
+      <div class="stack" style="margin-top:.75rem">
+        <button class="btn btn-ghost btn-block" name="outcome" value="nowebhook">Redirect back without a webhook (order must stay unconfirmed)</button>
+        <button class="btn btn-ghost btn-block" name="outcome" value="tampered">Webhook with a wrong amount (order must be flagged, not confirmed)</button>
+      </div>
+    </details>
+  </form>
+</div></div>
+{% endblock %}

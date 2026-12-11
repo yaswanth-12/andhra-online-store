@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}My orders · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="container account-layout">
+  {% include "accounts/_nav.html" %}
+  <section>
+    <h1>Hello{% if user.full_name %}, {{ user.get_short_name }}{% endif %}</h1>
+    <h2>My orders</h2>
+    {% for o in orders %}
+      <article class="card" style="margin-bottom:.75rem">
+        <div class="spread"><div><strong><a href="{{ o.get_absolute_url }}">{{ o.number }}</a></strong> <span class="small muted">· {{ o.placed_at|date:"j M Y" }}</span></div>
+        <span class="status-pill {{ o.status }}">{% if o.status == 'placed' %}{% if o.is_payment_expired %}Payment not completed{% else %}Awaiting payment{% endif %}{% else %}{{ o.get_status_display }}{% endif %}</span></div>
+        <p class="small" style="margin:.4rem 0">{% for i in o.items.all %}{{ i.product_name }} ({{ i.variant_label }}) &times; {{ i.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <div class="spread"><strong>{{ o.grand_total|inr }}</strong>
+          <div class="row">{% if o.invoice_number %}<a class="small" href="{% url 'orders:invoice' o.number o.public_token %}">Invoice</a>{% endif %}
+          <form method="post" action="{% url 'orders:reorder' o.number o.public_token %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Reorder</button></form></div></div>
+      </article>
+    {% empty %}<div class="card"><p>No orders yet.</p><a class="btn btn-primary" href="{% url 'catalog:list' %}">Start shopping</a></div>{% endfor %}
+  </section>
+</div>
+{% endblock %}

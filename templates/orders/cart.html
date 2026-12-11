@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}Your cart · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Your cart</h1>
+  {% if not totals.lines %}
+    <div class="card"><p>Your cart is empty.</p><a class="btn btn-primary" href="{% url 'catalog:list' %}">Start shopping</a></div>
+  {% else %}
+  {% include "partials/serviceability.html" %}
+  {% if totals.problem_lines %}
+    <div class="alert alert-error" role="alert"><div><strong>{{ totals.problem_lines|length }} item{{ totals.problem_lines|length|pluralize }} can't be delivered as they are.</strong> Remove them, change the quantity, or <button class="linklike" type="button" data-open-pin>change your PIN code</button> to continue.</div></div>
+  {% endif %}
+  <div class="cart-layout">
+    <section class="card" aria-label="Items in your cart">
+      {% for l in totals.lines %}
+      <div class="cart-line{% if not l.deliverable %} flagged{% endif %}">
+        {% with img=l.variant.product.primary_image %}<img src="{{ img.src }}" alt="" width="84" height="84">{% endwith %}
+        <div>
+          <div class="spread"><a href="{{ l.variant.product.get_absolute_url }}"><strong>{{ l.variant.product.name }}</strong></a><strong>{{ l.line_total|inr }}</strong></div>
+          <div class="small muted">{{ l.variant.label }} · {{ l.unit_price|inr }} each{% if l.free_quantity %} · <span class="save">{{ l.free_quantity }} free</span>{% endif %}</div>
+          {% if not l.deliverable %}<p class="small" style="margin:.35rem 0 0"><span class="badge badge-nd">Not deliverable</span> {{ l.problem }}</p>{% endif %}
+          <div class="controls">
+            <form method="post" action="{% url 'orders:cart_update' l.item_id %}" class="row">{% csrf_token %}
+              <label for="q{{ l.item_id }}" class="visually-hidden">Quantity for {{ l.variant.product.name }}</label>
+              <select id="q{{ l.item_id }}" name="quantity" data-autosubmit>{% for n in "x"|rjust:max_qty|make_list %}<option {% if forloop.counter == l.quantity %}selected{% endif %}>{{ forloop.counter }}</option>{% endfor %}</select>
+              <noscript><button class="btn btn-sm btn-secondary">Update</button></noscript>
+            </form>
+            <form method="post" action="{% url 'orders:cart_remove' l.item_id %}">{% csrf_token %}<button class="linklike small" type="submit">Remove</button></form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+    <aside class="card summary" aria-labelledby="sum-h">
+      <h2 id="sum-h">Order summary</h2>
+      {% include "partials/summary.html" %}
+      {% if totals.coupon_error %}<p class="error small" role="alert">{{ totals.coupon_error }}</p>{% endif %}
+      {% if cart.coupon %}
+        <form method="post" action="{% url 'orders:cart_coupon' %}" class="coupon-form">{% csrf_token %}<span class="badge badge-green">{{ cart.coupon.code }}</span><button class="linklike small" name="remove" value="1">Remove coupon</button></form>
+      {% else %}
+        <form method="post" action="{% url 'orders:cart_coupon' %}" class="coupon-form">{% csrf_token %}<label for="coupon" class="visually-hidden">Coupon code</label><input id="coupon" type="text" name="code" placeholder="Coupon code" required><button class="btn btn-secondary btn-sm">Apply</button></form>
+      {% endif %}
+      <div style="margin-top:1.25rem">
+        {% if totals.all_deliverable and pinfo.is_active %}
+          <a class="btn btn-primary btn-block" href="{% url 'orders:checkout' %}">Proceed to checkout</a>
+        {% else %}
+          <button class="btn btn-block" disabled aria-disabled="true">Proceed to checkout</button>
+          <p class="small muted" style="margin-top:.5rem">{% if not pinfo.is_active %}Set a PIN code where we deliver to check out.{% else %}Fix the flagged items to check out.{% endif %}</p>
+        {% endif %}
+      </div>
+      <p class="secure-note">&#128274; Prices and availability are checked again before payment.</p>
+    </aside>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

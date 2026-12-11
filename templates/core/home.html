@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load static store %}
+{% block content %}
+<div class="container">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Homemade · Small batch · Andhra style</p>
+      <h1>The taste of an Andhra kitchen, delivered to your door</h1>
+      <p>Avakaya and gongura pickles, crisp chekkalu, podis, dal and rice, packed fresh from our central store.</p>
+      <div class="row">
+        <a class="btn btn-gold" href="{% url 'catalog:list' %}">Shop all products</a>
+        {% if not pinfo.is_set %}<button class="btn btn-secondary" style="color:var(--cream);border-color:var(--cream)" type="button" data-open-pin>Check delivery to my PIN</button>{% endif %}
+      </div>
+    </div>
+    <img src="{% static 'img/placeholders/pickles-lifestyle.svg' %}" alt="A bowl of homemade pickle on a banana leaf" width="600" height="600">
+  </section>
+
+  <div style="margin-top:1.5rem">{% include "partials/serviceability.html" %}</div>
+
+  <section class="section" aria-labelledby="cat-h">
+    <h2 id="cat-h">Shop by category</h2>
+    <div class="cat-grid">
+      {% for c in categories %}
+      <a class="cat-tile" href="{% url 'catalog:list' %}?category={{ c.slug }}">
+        <img src="{% if c.image %}{{ c.image.url }}{% else %}{% static 'img/placeholders/' %}{{ c.slug }}-pack.svg{% endif %}" alt="" loading="lazy" width="300" height="300">
+        <span>{{ c.name }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if featured %}
+  <section class="section" aria-labelledby="feat-h">
+    <div class="spread"><h2 id="feat-h">Customer favourites</h2><a href="{% url 'catalog:list' %}">See all</a></div>
+    <div class="product-grid">{% for product in featured %}{% include "partials/product_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <section class="section promise" aria-label="Our promise">
+    <div><strong>Made in small batches</strong>Traditional recipes, cold-pressed oils, no shortcuts.</div>
+    <div><strong>Delivered in 1 to 2 working days</strong>From our central store to Hyderabad and Vijayawada.</div>
+    <div><strong>Secure online payment</strong>UPI, cards, net banking and wallets through a trusted gateway.</div>
+    <div><strong>Fresh dates on every pack</strong>We never sell stock past its best-before date.</div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}{% if category %}{{ category.name }}{% elif q %}Search: {{ q }}{% else %}All products{% endif %} · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  {% include "partials/serviceability.html" %}
+  <div class="listing">
+    <aside>
+      <details class="filters" open data-filters>
+        <summary>Filters</summary>
+        <form method="get" action="{% url 'catalog:list' %}">
+          <input type="hidden" name="f" value="1">
+          {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+          <input type="hidden" name="sort" value="{{ selected.sort }}">
+          {% if pinfo.is_active %}
+          <div class="toggle-available">
+            <label class="check"><input type="checkbox" name="available" value="1" {% if selected.available %}checked{% endif %}> <span><strong>Available in my PIN code</strong><br><span class="small">Turn off to see the full catalogue</span></span></label>
+          </div>
+          {% endif %}
+          <fieldset><legend>Category</legend>
+            <select name="category" aria-label="Category">
+              <option value="">All categories</option>
+              {% for c in categories %}<option value="{{ c.slug }}" {% if selected.category == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </fieldset>
+          <fieldset><legend>Price (₹)</legend>
+            <div class="price-range"><label class="visually-hidden" for="pmin">Minimum price</label><input id="pmin" type="number" name="min" min="0" placeholder="Min" value="{{ selected.min }}"><span>to</span><label class="visually-hidden" for="pmax">Maximum price</label><input id="pmax" type="number" name="max" min="0" placeholder="Max" value="{{ selected.max }}"></div>
+          </fieldset>
+          <fieldset><legend>Weight or pack size</legend>
+            <select name="pack" aria-label="Pack size"><option value="">Any size</option>{% for p in pack_sizes %}<option value="{{ p }}" {% if selected.pack == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+          </fieldset>
+          <fieldset><legend>Spice level</legend>
+            {% for val, label in spice_levels %}<label class="check"><input type="checkbox" name="spice" value="{{ val }}" {% if val|stringformat:"s" in selected.spice %}checked{% endif %}> <span>{{ label }}</span></label>{% endfor %}
+          </fieldset>
+          <fieldset><legend>Dietary</legend>
+            {% for t in tags %}<label class="check"><input type="checkbox" name="tag" value="{{ t.slug }}" {% if t.slug in selected.tags %}checked{% endif %}> <span>{{ t.name }}</span></label>{% endfor %}
+          </fieldset>
+          <div class="row" style="margin-top:1rem"><button class="btn btn-primary btn-sm" type="submit">Apply filters</button><a href="{% url 'catalog:list' %}" class="small">Clear all</a></div>
+        </form>
+      </details>
+    </aside>
+    <section aria-labelledby="results-h">
+      <div class="toolbar">
+        <div>
+          <h1 id="results-h" style="margin:0">{% if category %}{{ category.name }}{% elif q %}Results for "{{ q }}"{% else %}All products{% endif %}</h1>
+          <p class="muted small" style="margin:0">{{ page.paginator.count }} product{{ page.paginator.count|pluralize }}{% if hidden_count %} available in {{ pinfo.code }}. {{ hidden_count }} more not deliverable here: <a href="?{% query_with f='1' available='0' %}">show them</a>{% endif %}</p>
+        </div>
+        <form method="get" class="row">
+          {% for k, vs in request.GET.lists %}{% if k != 'sort' and k != 'page' %}{% for v in vs %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}{% endfor %}
+          <label for="sort" class="small"><strong>Sort</strong></label>
+          <select id="sort" name="sort" data-autosubmit>{% for k, label in sorts %}<option value="{{ k }}" {% if selected.sort == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <noscript><button class="btn btn-sm btn-secondary">Sort</button></noscript>
+        </form>
+      </div>
+      {% if page.object_list %}
+        <div class="product-grid">{% for product in page.object_list %}{% include "partials/product_card.html" %}{% endfor %}</div>
+      {% else %}
+        <div class="card"><h2>No products match</h2><p>Try removing a filter{% if selected.available and pinfo.is_active %}, or <a href="?{% query_with f='1' available='0' %}">see products not deliverable to {{ pinfo.code }}</a>{% endif %}.</p></div>
+      {% endif %}
+      {% if page.has_other_pages %}
+      <nav class="pagination" aria-label="Pages">
+        {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?{{ querystring }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?{{ querystring }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

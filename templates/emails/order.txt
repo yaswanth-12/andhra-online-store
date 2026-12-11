@@ -1,0 +1,13 @@
+{% load store %}{% autoescape off %}Hello {{ order.ship_name }},
+
+{% if kind == "confirmation" %}Thank you! We have received your payment and order {{ order.number }} is confirmed with our team.{% elif kind == "dispatched" %}Your order {{ order.number }} is on its way.{% elif kind == "delivered" %}Your order {{ order.number }} has been delivered. We hope you enjoy it!{% elif kind == "refunded" %}We have processed a refund for order {{ order.number }}. It can take 5 to 7 working days to reach your account.{% endif %}
+
+{% for i in order.items.all %}- {{ i.product_name }} ({{ i.variant_label }}) x {{ i.quantity }}: {{ i.line_total|inr:"always" }}
+{% endfor %}
+Total paid: {{ order.grand_total|inr:"always" }}
+Delivering to: {{ order.ship_name }}, {{ order.address_one_line }}
+
+View your order: {{ order_url }}
+
+{{ site.store_name }}
+{{ site.support_email }}{% endautoescape %}

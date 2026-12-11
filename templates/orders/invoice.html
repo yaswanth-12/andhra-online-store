@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}Invoice {{ order.invoice_number }}{% endblock %}
+{% block content %}
+<div class="container"><div class="card">
+  <div class="spread">
+    <div><h1 style="margin-bottom:.2rem">Tax invoice</h1><p class="small" style="margin:0">Invoice no. <strong>{{ order.invoice_number }}</strong> · Date {{ order.paid_at|date:"d/m/Y" }} · Order {{ order.number }}</p></div>
+    <button class="btn btn-secondary btn-sm no-print" type="button" onclick="window.print()">Print or save as PDF</button>
+  </div>
+  <div class="grid-2" style="margin-top:1rem">
+    <div><h3>Sold by</h3><p class="small">{{ site.legal_name|default:site.store_name }}<br>{{ site.central_store_address|linebreaksbr }}<br>
+      GSTIN: {{ site.gstin|default:"Registration in progress" }}<br>FSSAI Lic. No.: {{ site.fssai_licence_number|default:"Application in progress" }}</p></div>
+    <div><h3>Bill and ship to</h3><p class="small">{{ order.ship_name }}<br>{{ order.address_one_line }}<br>{{ order.ship_phone }} · {{ order.email }}<br>Place of supply: {{ order.ship_state }}</p></div>
+  </div>
+  <div class="table-wrap"><table class="simple small">
+    <thead><tr><th>#</th><th>Item</th><th>HSN</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Discount</th><th class="num">Taxable value</th>
+      {% if inter_state %}<th class="num">IGST</th>{% else %}<th class="num">CGST</th><th class="num">SGST</th>{% endif %}<th class="num">Total</th></tr></thead>
+    <tbody>{% for i in items %}<tr>
+      <td>{{ forloop.counter }}</td><td>{{ i.product_name }} ({{ i.variant_label }})</td><td>{{ i.hsn_code }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.unit_price|inr:"always" }}</td><td class="num">{{ i.discount|inr:"always" }}</td><td class="num">{{ i.taxable_value|inr:"always" }}</td>
+      {% if inter_state %}<td class="num">{{ i.gst_rate|floatformat:"-2" }}%<br>{{ i.gst_amount|inr:"always" }}</td>{% else %}<td class="num">{{ i.gst_rate|half|floatformat:"-2" }}%<br>{{ i.cgst|inr:"always" }}</td><td class="num">{{ i.gst_rate|half|floatformat:"-2" }}%<br>{{ i.sgst|inr:"always" }}</td>{% endif %}
+      <td class="num">{{ i.line_total|inr:"always" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="summary" style="max-width:360px;margin-left:auto;margin-top:1rem"><dl>
+    <dt>Total GST</dt><dd>{{ order.gst_total|inr:"always" }}</dd>
+    <dt>Delivery charge</dt><dd>{{ order.delivery_charge|inr:"always" }}</dd>
+    {% if order.express_charge %}<dt>Express charge</dt><dd>{{ order.express_charge|inr:"always" }}</dd>{% endif %}
+    <dt class="total">Amount paid</dt><dd class="total">{{ order.grand_total|inr:"always" }}</dd>
+  </dl></div>
+  <p class="small muted">Paid online. {% if order.prices_include_gst %}Item prices include GST.{% endif %} This is a computer-generated invoice.</p>
+</div></div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% load static store %}<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.store_name }}: Andhra snacks, pickles and essentials{% endblock %}</title>
+  <meta name="description" content="{% block description %}Homemade Andhra snacks, pickles, dal, rice and spices delivered in Hyderabad and Vijayawada.{% endblock %}">
+  <meta name="theme-color" content="#7A1F1F">
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="topbar">Homemade in Andhra. Delivered in Hyderabad and Vijayawada. Secure online payment only.</div>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="{% url 'core:home' %}">
+      <img src="{% static 'img/logo.svg' %}" alt="" width="40" height="40">
+      <span class="brand-name">{{ site.store_name }}<small>Snacks · Pickles · Essentials</small></span>
+    </a>
+    <form class="search" action="{% url 'catalog:list' %}" method="get" role="search">
+      <label for="site-search" class="visually-hidden">Search products</label>
+      <input id="site-search" type="search" name="q" value="{{ q|default:'' }}" placeholder="Search avakaya, chekkalu, kandi podi...">
+      <button type="submit">Search</button>
+    </form>
+    <div class="header-actions">
+      <button type="button" class="pin-chip" data-open-pin aria-haspopup="dialog">
+        <span class="pin-dot {{ pinfo.status|default:'unset' }}" aria-hidden="true"></span>
+        {% if pinfo.is_set %}<span><span class="label-text">Deliver to </span><strong>{{ pinfo.code }}</strong></span>{% else %}<span>Set PIN code</span>{% endif %}
+      </button>
+      {% if user.is_authenticated %}
+        <a class="header-link" href="{% url 'accounts:dashboard' %}" aria-label="My account"><span aria-hidden="true">&#128100;</span><span class="label-text">Account</span></a>
+      {% else %}
+        <a class="header-link" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"><span aria-hidden="true">&#128100;</span><span class="label-text">Sign in</span></a>
+      {% endif %}
+      <a class="header-link" href="{% url 'orders:cart' %}" aria-label="Cart, {{ cart_count }} item{{ cart_count|pluralize }}"><span aria-hidden="true">&#128722;</span><span class="label-text">Cart</span><span class="cart-count">{{ cart_count }}</span></a>
+    </div>
+  </div>
+  <nav class="catnav" aria-label="Categories">
+    <ul class="container">
+      <li><a href="{% url 'catalog:list' %}">All products</a></li>
+      {% for c in nav_categories %}<li><a href="{% url 'catalog:list' %}?category={{ c.slug }}" {% if request.GET.category == c.slug %}aria-current="page"{% endif %}>{{ c.name }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+</header>
+
+{% if messages %}
+<div class="container messages" role="status" aria-live="polite">
+  {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}error{% elif m.tags == 'success' %}success{% elif m.tags == 'warning' %}warning{% else %}info{% endif %}">{{ m }}</div>{% endfor %}
+</div>
+{% endif %}
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h2>{{ site.store_name }}</h2>
+        <p>Traditional Andhra snacks, pickles and daily essentials, packed fresh from our central store.</p>
+        {% if site.fssai_licence_number %}<p>FSSAI Lic. No. {{ site.fssai_licence_number }}</p>{% endif %}
+      </div>
+      <div>
+        <h2>Shop</h2>
+        <ul>{% for c in nav_categories %}<li><a href="{% url 'catalog:list' %}?category={{ c.slug }}">{{ c.name }}</a></li>{% endfor %}</ul>
+      </div>
+      <div>
+        <h2>Help</h2>
+        <ul>
+          <li><a href="{% url 'accounts:dashboard' %}">Track my orders</a></li>
+          <li><a href="mailto:{{ site.support_email }}">{{ site.support_email }}</a></li>
+          <li><a href="{% url 'core:privacy' %}">Privacy policy</a></li>
+          <li><a href="{% url 'core:terms' %}">Terms of use</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>We accept</h2>
+        <p>UPI, credit and debit cards, net banking and wallets. No cash on delivery.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">&copy; {% now "Y" %} {{ site.legal_name|default:site.store_name }}. All rights reserved.</div>
+  </div>
+</footer>
+
+<dialog class="pin-dialog" id="pin-dialog" aria-labelledby="pin-dialog-title" {% if show_pin_prompt %}data-auto-open{% endif %}>
+  <div class="dialog-head"><h2 id="pin-dialog-title">Where should we deliver?</h2></div>
+  <div class="dialog-body">
+    <p>Prices, delivery charges and availability depend on your PIN code.</p>
+    <form method="post" action="{% url 'locations:set_pin' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label for="pin-input" class="visually-hidden">PIN code</label>
+      <div class="pin-input-row">
+        <input id="pin-input" name="pincode" type="text" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="postal-code" placeholder="6-digit PIN code" value="{{ pinfo.code }}" required>
+        <button class="btn btn-primary" type="submit">Apply</button>
+      </div>
+    </form>
+    <form method="post" action="{% url 'locations:dismiss_pin' %}" class="row" style="margin-top:1rem">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="linklike" data-close-pin>Just browsing for now</button>
+    </form>
+  </div>
+</dialog>
+<script src="{% static 'js/site.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,25 @@
+{% load store %}
+{% if not pinfo.is_set %}
+  <section class="serviceability unset" aria-label="Delivery location">
+    <div class="spread"><div><strong>Enter your PIN code</strong> to see prices, delivery charges and what we can deliver to you.</div>
+    <button class="btn btn-primary btn-sm" type="button" data-open-pin>Enter PIN code</button></div>
+  </section>
+{% elif pinfo.is_active %}
+  <section class="serviceability active" aria-label="Delivery location">
+    <div class="spread">
+      <div>
+        <strong>Delivering to {{ pinfo.code }}</strong>, {{ pinfo.area_label }}.
+        Delivery {% if pinfo.pin.delivery_charge %}{{ pinfo.pin.delivery_charge|inr }}{% else %}free{% endif %}{% if pinfo.pin.free_delivery_threshold and pinfo.pin.delivery_charge %}, free above {{ pinfo.pin.free_delivery_threshold|inr }}{% endif %}.
+        Usually delivered in {{ pinfo.pin.promise_days }} working day{{ pinfo.pin.promise_days|pluralize }}.
+      </div>
+      <button class="linklike" type="button" data-open-pin>Change</button>
+    </div>
+  </section>
+{% else %}
+  <section class="serviceability blocked" aria-labelledby="notify-title">
+    <h2 id="notify-title" style="font-size:1.15rem">Delivery to {{ pinfo.code }} is not available yet</h2>
+    <p style="margin:0">{% if pinfo.pin.status == 'coming_soon' %}We are coming to {{ pinfo.area_label }} soon.{% elif pinfo.pin.status == 'inactive' %}We have paused delivery to this area.{% else %}We do not serve this PIN code yet.{% endif %}
+    You can still browse, but ordering is not possible here. Leave your email and we will tell you when delivery starts.</p>
+    {% include "partials/notify_form.html" %}
+  </section>
+{% endif %}

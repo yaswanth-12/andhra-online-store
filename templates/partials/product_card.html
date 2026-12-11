@@ -1,0 +1,42 @@
+{% load store %}{% with o=offers|get_item:product.id %}
+<article class="product-card{% if pinfo.is_set and not o.available %} not-deliverable{% endif %}">
+  <div class="media">
+    {% with img=product.primary_image %}{% if img %}<img src="{{ img.src }}" alt="{{ img.alt_text }}" loading="lazy" width="300" height="300">{% endif %}{% endwith %}
+    <div class="badges">
+      {% if pinfo.is_set and not o.available %}<span class="badge badge-nd">Not deliverable</span>
+      {% elif o.discount_percent %}<span class="badge badge-gold">{{ o.discount_percent }}% off</span>{% endif %}
+    </div>
+  </div>
+  <div class="body">
+    <p class="meta">{% if product.is_vegetarian %}<span class="veg-mark" title="Vegetarian"></span><span class="visually-hidden">Vegetarian</span> {% endif %}{{ product.category.name }}</p>
+    <h3><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></h3>
+    <div>{% spice product.spice_level %}</div>
+    <div class="price-row">
+      {% if o.from_price is not None %}
+        {% if o.offers|length > 1 %}<span class="price-from">from</span>{% endif %}
+        <span class="price">{{ o.from_price|inr }}</span>
+        {% if o.from_mrp and o.from_mrp > o.from_price %}<span class="mrp">{{ o.from_mrp|inr }}</span>{% endif %}
+      {% else %}
+        <span class="muted small">Set your PIN code to see the price</span>
+      {% endif %}
+    </div>
+    {% if pinfo.is_set and not o.available %}<p class="nd-reason">{{ o.reason }}</p>{% endif %}
+    <div class="card-action">
+      {% if o.available %}
+        {% if o.offers|length == 1 %}
+          <form method="post" action="{% url 'orders:cart_add' %}">{% csrf_token %}
+            <input type="hidden" name="variant" value="{{ o.offers.0.variant.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="btn btn-primary btn-sm btn-block" type="submit">Add to cart</button>
+          </form>
+        {% else %}
+          <a class="btn btn-secondary btn-sm btn-block" href="{{ product.get_absolute_url }}">Choose pack size</a>
+        {% endif %}
+      {% elif pinfo.is_set %}
+        <button class="btn btn-sm btn-block" type="button" disabled aria-disabled="true">Add to cart</button>
+      {% else %}
+        <button class="btn btn-secondary btn-sm btn-block" type="button" data-open-pin>Check delivery</button>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endwith %}

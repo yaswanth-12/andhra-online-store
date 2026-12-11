@@ -1,0 +1,192 @@
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.core.mail import send_mail
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from catalog.services import offers_for_products
+from core.models import SiteSettings
+from core.utils import safe_next
+from locations.session import current_pin
+
+from .forms import AddressForm, IdentifierForm, OTPForm, PasswordLoginForm, ProfileForm, RegisterForm
+from .models import Address, OTPCode, User
+from .sms import send_sms
+
+OTP_SESSION = "otp_login"
+MAX_OTP_PER_15_MIN = 5
+
+
+def _send_otp(request, identifier, purpose, extra=None):
+    channel = OTPCode.EMAIL if "@" in identifier else OTPCode.PHONE
+    if OTPCode.recent_count(identifier) >= MAX_OTP_PER_15_MIN:
+        messages.error(request, "Too many codes requested. Please wait 15 minutes and try again.")
+        return False
+    _, code = OTPCode.issue(channel, identifier)
+    store = SiteSettings.get().store_name
+    text = f"{code} is your {store} sign-in code. It expires in {OTPCode.TTL_MINUTES} minutes. Do not share it."
+    if channel == OTPCode.EMAIL:
+        send_mail(f"Your {store} sign-in code", text, settings.DEFAULT_FROM_EMAIL, [identifier])
+    else:
+        send_sms(identifier, text)
+    request.session[OTP_SESSION] = {
+        "target": identifier, "channel": channel, "purpose": purpose,
+        "next": safe_next(request, ""), "extra": extra or {},
+    }
+    return True
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect(safe_next(request, "accounts:dashboard"))
+    otp_form = IdentifierForm(prefix="otp")
+    pw_form = PasswordLoginForm(prefix="pw")
+    mode = request.GET.get("mode", "otp")
+    if request.method == "POST":
+        mode = request.POST.get("mode", "otp")
+        if mode == "otp":
+            otp_form = IdentifierForm(request.POST, prefix="otp")
+            if otp_form.is_valid() and _send_otp(request, otp_form.cleaned_data["identifier"], "login"):
+                return redirect("accounts:verify")
+        else:
+            pw_form = PasswordLoginForm(request.POST, prefix="pw")
+            if pw_form.is_valid():
+                user = authenticate(request, username=pw_form.cleaned_data["identifier"], password=pw_form.cleaned_data["password"])
+                if user:
+                    login(request, user, backend="accounts.backends.EmailOrPhoneBackend")
+                    return redirect(safe_next(request, "accounts:dashboard"))
+                pw_form.add_error(None, "That email or mobile number and password do not match.")
+    return render(request, "accounts/login.html", {"otp_form": otp_form, "pw_form": pw_form, "mode": mode, "next": safe_next(request, "")})
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect("accounts:dashboard")
+    form = RegisterForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        extra = {"full_name": d["full_name"], "email": d["email"], "phone": d["phone"]}
+        if d.get("password"):
+            from django.contrib.auth.hashers import make_password
+
+            extra["password_hash"] = make_password(d["password"])
+        if _send_otp(request, d["email"], "register", extra):
+            messages.info(request, f"We sent a code to {d['email']} to confirm your email.")
+            return redirect("accounts:verify")
+    return render(request, "accounts/register.html", {"form": form})
+
+
+def verify_view(request):
+    pending = request.session.get(OTP_SESSION)
+    if not pending:
+        return redirect("accounts:login")
+    form = OTPForm(request.POST or None)
+    if request.method == "POST" and request.POST.get("resend"):
+        _send_otp(request, pending["target"], pending["purpose"], pending.get("extra"))
+        messages.info(request, "We sent a new code.")
+        return redirect("accounts:verify")
+    if request.method == "POST" and form.is_valid():
+        otp = OTPCode.objects.filter(target=pending["target"], used_at__isnull=True).first()
+        if otp and otp.verify(form.cleaned_data["code"]):
+            user = _user_for(pending)
+            if user is None:
+                messages.error(request, "This account is disabled.")
+                return redirect("accounts:login")
+            login(request, user, backend="accounts.backends.EmailOrPhoneBackend")
+            request.session.pop(OTP_SESSION, None)
+            if not user.full_name:
+                messages.info(request, "Welcome! Add your name to finish setting up your account.")
+                return redirect("accounts:profile")
+            return redirect(pending.get("next") or "accounts:dashboard")
+        form.add_error("code", "That code is wrong or has expired.")
+    return render(request, "accounts/verify.html", {"form": form, "target": pending["target"], "channel": pending["channel"]})
+
+
+def _user_for(pending):
+    target = pending["target"]
+    if pending["purpose"] == "register":
+        x = pending["extra"]
+        if User.objects.filter(email__iexact=x["email"]).exists():
+            user = User.objects.get(email__iexact=x["email"])
+        else:
+            user = User.objects.create_user(email=x["email"], phone=None if User.objects.filter(phone=x["phone"]).exists() else x["phone"], full_name=x["full_name"])
+            if x.get("password_hash"):
+                user.password = x["password_hash"]
+                user.save(update_fields=["password"])
+        return user if user.is_active else None
+    if pending["channel"] == OTPCode.EMAIL:
+        user = User.objects.filter(email__iexact=target).first() or User.objects.create_user(email=target)
+    else:
+        user = User.objects.filter(phone=target).first() or User.objects.create_user(phone=target)
+    return user if user.is_active else None
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    messages.info(request, "You are signed out.")
+    return redirect("core:home")
+
+
+@login_required
+def dashboard(request):
+    orders = request.user.orders.select_related("pincode").prefetch_related("items")
+    return render(request, "accounts/dashboard.html", {"orders": orders})
+
+
+@login_required
+def profile(request):
+    form = ProfileForm(request.POST or None, instance=request.user)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        if form.cleaned_data.get("preferred_pincode"):
+            from locations.session import set_pin
+
+            set_pin(request, form.cleaned_data["preferred_pincode"])
+        messages.success(request, "Profile saved.")
+        return redirect("accounts:profile")
+    return render(request, "accounts/profile.html", {"form": form})
+
+
+@login_required
+def addresses(request):
+    return render(request, "accounts/addresses.html", {"addresses": request.user.addresses.all()})
+
+
+@login_required
+def address_edit(request, pk=None):
+    instance = get_object_or_404(Address, pk=pk, user=request.user) if pk else None
+    initial = {} if instance else {"full_name": request.user.full_name, "phone": request.user.phone, "pincode": current_pin(request).code}
+    form = AddressForm(request.POST or None, instance=instance, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        addr = form.save(commit=False)
+        addr.user = request.user
+        if not request.user.addresses.exclude(pk=addr.pk).exists():
+            addr.is_default = True
+        addr.save()
+        messages.success(request, "Address saved.")
+        return redirect(safe_next(request, "accounts:addresses"))
+    return render(request, "accounts/address_form.html", {"form": form, "instance": instance})
+
+
+@login_required
+@require_POST
+def address_delete(request, pk):
+    addr = get_object_or_404(Address, pk=pk, user=request.user)
+    was_default = addr.is_default
+    addr.delete()
+    if was_default:
+        nxt = request.user.addresses.first()
+        if nxt:
+            nxt.is_default = True
+            nxt.save()
+    messages.info(request, "Address deleted.")
+    return redirect("accounts:addresses")
+
+
+@login_required
+def favourites(request):
+    products = [f.product for f in request.user.favourites.select_related("product__category").prefetch_related("product__variants", "product__images") if f.product.is_visible and not f.product.is_deleted]
+    return render(request, "accounts/favourites.html", {"products": products, "offers": offers_for_products(products, current_pin(request))})

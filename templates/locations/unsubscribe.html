@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="narrow"><div class="card">
+  {% if done %}
+    <h1>You are unsubscribed</h1>
+    <p>We will not email {{ signup.email }} about delivery in {{ signup.pincode }}.</p>
+  {% else %}
+    <h1>Unsubscribe</h1>
+    <p>Stop emails to <strong>{{ signup.email }}</strong> about delivery starting in PIN code {{ signup.pincode }}?</p>
+    <form method="post">{% csrf_token %}<button class="btn btn-primary">Unsubscribe</button></form>
+  {% endif %}
+</div></div>
+{% endblock %}

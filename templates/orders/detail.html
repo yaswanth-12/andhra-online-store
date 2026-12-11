@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}Order {{ order.number }} · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="narrow stack">
+  {% if order.payment_status == 'paid' or order.status != 'placed' %}
+    {% if order.status == 'paid' %}
+    <div class="card" style="text-align:center">
+      <div class="big-check" aria-hidden="true">&#10003;</div>
+      <h1>Order placed. Thank you!</h1>
+      <p>Your payment is confirmed and order <strong>{{ order.number }}</strong> is with our team. We have emailed the details to {{ order.email }}.</p>
+    </div>
+    {% endif %}
+  {% elif order.is_payment_expired %}
+    <div class="card" role="alert">
+      <h1>Payment not completed</h1>
+      <p>We did not receive payment for order {{ order.number }} in time, so it was not confirmed. Nothing has been charged by us. You can try again.</p>
+      <form method="post" action="{% url 'orders:pay' order.number order.public_token %}">{% csrf_token %}<button class="btn btn-primary">Try payment again</button></form>
+    </div>
+  {% elif order.payment_status == 'failed' %}
+    <div class="card" role="alert">
+      <h1>Payment failed</h1>
+      <p>Your payment did not go through, so order {{ order.number }} is not confirmed. No order has been created on our side yet.</p>
+      <form method="post" action="{% url 'orders:pay' order.number order.public_token %}">{% csrf_token %}<button class="btn btn-primary">Try payment again</button></form>
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center" data-poll="{% url 'orders:status_json' order.number order.public_token %}">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Confirming your payment</h1>
+      <p role="status">We are waiting for the payment gateway to confirm your payment. This page updates by itself.</p>
+      <p class="small muted">If you closed the payment window, you can pay now. Payment will be open until {{ order.payment_expires_at|date:"g:i A" }}.</p>
+      <form method="post" action="{% url 'orders:pay' order.number order.public_token %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Pay now</button></form>
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="spread"><h2 style="margin:0">Order {{ order.number }}</h2><span class="status-pill {{ order.status }}">{% if order.status == 'placed' %}Awaiting payment{% else %}{{ order.get_status_display }}{% endif %}</span></div>
+    <p class="small muted">Placed {{ order.placed_at|date:"j M Y, g:i A" }} · Payment: {{ order.get_payment_status_display }}</p>
+    <div class="table-wrap"><table class="simple">
+      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
+      <tbody>{% for i in items %}<tr><td>{{ i.product_name }}<br><span class="small muted">{{ i.variant_label }}</span></td><td class="num">{{ i.quantity }}{% if i.free_quantity %}<br><span class="small save">{{ i.free_quantity }} free</span>{% endif %}</td><td class="num">{{ i.line_total|inr }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="summary" style="margin-top:1rem"><dl>
+      <dt>Items</dt><dd>{{ order.subtotal|inr }}</dd>
+      {% if order.discount_total %}<dt>Discount {% if order.coupon_code %}({{ order.coupon_code }}){% endif %}</dt><dd>&minus;{{ order.discount_total|inr }}</dd>{% endif %}
+      <dt>Delivery</dt><dd>{% if order.delivery_charge %}{{ order.delivery_charge|inr }}{% else %}Free{% endif %}</dd>
+      {% if order.express_charge %}<dt>Express</dt><dd>{{ order.express_charge|inr }}</dd>{% endif %}
+      <dt>GST{% if order.prices_include_gst %} (included){% endif %}</dt><dd>{{ order.gst_total|inr }}</dd>
+      <dt class="total">Total</dt><dd class="total">{{ order.grand_total|inr }}</dd>
+    </dl></div>
+  </div>
+
+  <div class="card grid-2">
+    <div><h3>Delivering to</h3><p>{{ order.ship_name }}<br>{{ order.address_one_line }}<br>{{ order.ship_phone }}</p></div>
+    <div><h3>Delivery</h3><p>{% if order.delivery_slot_label %}{{ order.delivery_slot_label }}<br>{% endif %}{% if order.is_express %}Express delivery<br>{% endif %}{% if order.delivery_notes %}<span class="small">Note: {{ order.delivery_notes }}</span>{% endif %}</p></div>
+  </div>
+
+  {% if order.status != 'placed' %}
+  <div class="card">
+    <h3>Order status</h3>
+    <ol class="timeline">{% for h in history %}<li><strong>{{ h.to_label }}</strong><br><span class="small muted">{{ h.created_at|date:"j M Y, g:i A" }}</span></li>{% endfor %}</ol>
+    {% for r in requests %}<p class="small">Your {{ r.get_kind_display|lower }} request: <strong>{{ r.get_status_display }}</strong>{% if r.admin_note %}. {{ r.admin_note }}{% endif %}</p>{% endfor %}
+    <div class="row no-print">
+      {% if order.invoice_number %}<a class="btn btn-secondary btn-sm" href="{% url 'orders:invoice' order.number order.public_token %}">View invoice</a>{% endif %}
+      <form method="post" action="{% url 'orders:reorder' order.number order.public_token %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Reorder</button></form>
+    </div>
+    {% if can_cancel or can_return %}
+    <details style="margin-top:1rem"><summary><strong>{% if can_cancel %}Request cancellation{% else %}Request a return{% endif %}</strong></summary>
+      <form method="post" action="{% url 'orders:request' order.number order.public_token %}" style="margin-top:.75rem">{% csrf_token %}
+        <input type="hidden" name="kind" value="{% if can_cancel %}cancel{% else %}return{% endif %}">
+        <div class="field"><label for="reason">Reason</label><textarea id="reason" name="reason" rows="3" required></textarea></div>
+        <button class="btn btn-primary btn-sm">Send request</button>
+      </form></details>
+    {% endif %}
+  </div>
+  {% endif %}
+  <p class="small muted">Keep this page's link to check your order status. {% if not order.user %}<a href="{% url 'accounts:register' %}">Create an account</a> to see all your orders in one place.{% endif %}</p>
+</div>
+{% endblock %}

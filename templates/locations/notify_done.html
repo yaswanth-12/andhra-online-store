@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="narrow"><div class="card" style="text-align:center">
+  <div class="big-check" aria-hidden="true">&#10003;</div>
+  <h1>You're on the list</h1>
+  <p>We will email <strong>{{ signup.email }}</strong> as soon as delivery starts in PIN code {{ signup.pincode }}. You can unsubscribe at any time from the link in that email.</p>
+  <a class="btn btn-primary" href="{% url 'catalog:list' %}">Keep browsing</a>
+</div></div>
+{% endblock %}

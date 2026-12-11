@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Pickles pack">
+<rect width="600" height="600" fill="#FFF8EC"/>
+<circle cx="300" cy="300" r="250" fill="#7A1F1F" opacity="0.08"/>
+<path d="M190 150 h220 l30 60 v270 a20 20 0 0 1 -20 20 h-240 a20 20 0 0 1 -20 -20 v-270z" fill="#7A1F1F"/>
+<rect x="190" y="150" width="220" height="30" fill="#3B2A1E" opacity="0.25"/>
+<rect x="215" y="260" width="170" height="140" rx="10" fill="#FFF8EC"/>
+<path d="M300 285 c25 15 35 40 20 65 c-10 15 -30 20 -40 10 c-20 -15 -10 -55 20 -75z" fill="#2F5D3A"/>
+<path d="M300 285 l0 80" stroke="#FFF8EC" stroke-width="3"/>
+<rect x="225" y="420" width="150" height="10" rx="5" fill="#D9A404"/>
+</svg>

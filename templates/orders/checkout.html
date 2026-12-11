@@ -1,0 +1,84 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}Checkout · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Checkout</h1>
+  {% if blocked %}
+    <div class="alert alert-error" role="alert"><div><strong>Checkout blocked.</strong> {{ blocked }} <a href="{% url 'orders:cart' %}">Go back to your cart</a>.</div></div>
+  {% endif %}
+  {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <form method="post" novalidate data-checkout>
+    {% csrf_token %}
+    <div class="cart-layout">
+      <div>
+        {% if pin_mismatch %}
+        <div class="alert alert-warning" role="alert" id="mismatch">
+          <div>
+            <strong>Your delivery address is in PIN code {{ pin_mismatch.code }}, but you were shopping for {{ selected.code }}.</strong>
+            {% if pin_mismatch.is_active %}Prices, delivery charge and availability will be checked again for {{ pin_mismatch.code }}{% if pin_mismatch.area_label %} ({{ pin_mismatch.area_label }}){% endif %}.{% else %}We do not deliver to {{ pin_mismatch.code }}, so this order cannot be placed to that address.{% endif %}
+            <label class="check" style="margin-top:.5rem"><input type="checkbox" name="confirm_pin_mismatch" value="on" required> <span>Yes, deliver to the address in {{ pin_mismatch.code }}</span></label>
+          </div>
+        </div>
+        {% endif %}
+
+        <section class="card checkout-step" aria-labelledby="s1">
+          <h2 id="s1"><span class="step-num">1</span> Contact</h2>
+          {% if not user.is_authenticated %}<p class="small">Checking out as a guest. <a href="{% url 'accounts:login' %}?next={% url 'orders:checkout' %}">Sign in</a> to use saved addresses.</p>{% endif %}
+          <div class="grid-2">{% include "partials/field.html" with field=form.email %}{% include "partials/field.html" with field=form.phone %}</div>
+        </section>
+
+        <section class="card checkout-step" aria-labelledby="s2">
+          <h2 id="s2"><span class="step-num">2</span> Delivery address</h2>
+          {% if form.saved_address %}
+            <fieldset class="field" style="border:0;padding:0"><legend>Choose an address</legend>
+              <div class="radio-cards">{% for r in form.saved_address %}<label>{{ r.tag }} <span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+              {% for e in form.saved_address.errors %}<p class="error">{{ e }}</p>{% endfor %}
+            </fieldset>
+          {% endif %}
+          <div class="address-new" data-new-address>
+            <div class="grid-2">{% include "partials/field.html" with field=form.full_name %}{% include "partials/field.html" with field=form.ship_phone %}</div>
+            {% include "partials/field.html" with field=form.line1 %}
+            {% include "partials/field.html" with field=form.line2 %}
+            {% include "partials/field.html" with field=form.landmark %}
+            <div class="grid-2">{% include "partials/field.html" with field=form.city %}{% include "partials/field.html" with field=form.state %}</div>
+            {% include "partials/field.html" with field=form.pincode %}
+            {% if form.save_address %}{% include "partials/field.html" with field=form.save_address %}{% endif %}
+          </div>
+          {% include "partials/field.html" with field=form.notes %}
+        </section>
+
+        <section class="card checkout-step" aria-labelledby="s3">
+          <h2 id="s3"><span class="step-num">3</span> Delivery</h2>
+          {% if slots %}
+            <fieldset class="field" style="border:0;padding:0"><legend>Delivery slot</legend>
+              <div class="radio-cards">{% for s in slots %}<label><input type="radio" name="slot" value="{{ s.id }}" {% if form.slot.value|stringformat:"s" == s.id|stringformat:"s" %}checked{% endif %} required> <span>{{ s.label }}</span></label>{% endfor %}</div>
+              {% for e in form.slot.errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+            </fieldset>
+          {% else %}<p class="muted">Standard delivery in {{ selected.pin.promise_days }} working day{{ selected.pin.promise_days|pluralize }} (Monday to Saturday, excluding public holidays).</p>{% endif %}
+          {% if site.express_enabled %}
+            <label class="check"><input type="checkbox" name="express" {% if form.express.value %}checked{% endif %}> <span><strong>Express delivery</strong>, next working day, for {{ site.express_charge|inr }} extra</span></label>
+          {% endif %}
+        </section>
+
+        <section class="card checkout-step" aria-labelledby="s4">
+          <h2 id="s4"><span class="step-num">4</span> Payment</h2>
+          <fieldset class="field" style="border:0;padding:0"><legend>Pay online with</legend>
+            <div class="radio-cards">{% for r in form.payment_method %}<label>{{ r.tag }} <span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+          </fieldset>
+          <p class="small muted">You will complete payment on our secure payment partner's page. We never see or store your card or bank details. Cash on delivery is not available.</p>
+          <div class="field{% if form.accept_terms.errors %} has-error{% endif %}"><label class="check">{{ form.accept_terms }} <span>I agree to the <a href="{% url 'core:terms' %}" target="_blank">terms of use</a> and <a href="{% url 'core:privacy' %}" target="_blank">privacy policy</a></span></label>{% for e in form.accept_terms.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>
+        </section>
+      </div>
+
+      <aside class="card summary" aria-labelledby="sum-h">
+        <h2 id="sum-h">Your order</h2>
+        <ul class="small" style="padding-left:1.1rem">{% for l in totals.lines %}<li>{{ l.variant.product.name }} {{ l.variant.label }} &times; {{ l.quantity }}{% if l.free_quantity %} ({{ l.free_quantity }} free){% endif %}{% if not l.deliverable %} <span class="badge badge-nd">Not deliverable</span>{% endif %}</li>{% endfor %}</ul>
+        {% include "partials/summary.html" %}
+        {% if site.express_enabled %}<p class="small muted">Express charge, if chosen, is added at payment.</p>{% endif %}
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:1rem">Pay securely</button>
+        <p class="secure-note">&#128274; Availability is re-checked for your delivery PIN code before you pay.</p>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}

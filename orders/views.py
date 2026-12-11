@@ -1,0 +1,413 @@
+import json
+import logging
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib import messages
+from django.db import transaction
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from accounts.models import Address
+from catalog.models import Variant
+from catalog.services import offers_for_variants, pin_info
+from core.models import SiteSettings
+from core.utils import safe_next
+from locations.models import DeliverySlot
+from locations.session import current_pin
+
+from . import payments, services
+from .cart import MAX_QTY_PER_LINE, get_cart
+from .forms import CheckoutForm, CustomerRequestForm
+from .models import CartItem, Coupon, CustomerRequest, Order, OrderStatus, PaymentAttempt, PaymentStatus
+from .pricing import compute_cart
+
+log = logging.getLogger(__name__)
+
+
+# ------------------------------------------------------------------ cart
+
+
+def cart_view(request):
+    pinfo = current_pin(request)
+    cart = get_cart(request)
+    totals = compute_cart(cart, pinfo, user=request.user)
+    return render(request, "orders/cart.html", {"cart": cart, "totals": totals, "max_qty": MAX_QTY_PER_LINE})
+
+
+def _qty(value, default=1):
+    try:
+        return max(1, min(int(value), MAX_QTY_PER_LINE))
+    except (TypeError, ValueError):
+        return default
+
+
+@require_POST
+def cart_add(request):
+    """Server-side gate: nothing gets into the cart unless deliverable to the current PIN (C4 5, 6)."""
+    pinfo = current_pin(request)
+    variant = get_object_or_404(Variant.objects.select_related("product"), pk=request.POST.get("variant"))
+    back = safe_next(request, variant.product.get_absolute_url())
+    qty = _qty(request.POST.get("quantity"))
+    offer = offers_for_variants([variant], pinfo)[variant.id]
+    if not offer.available:
+        messages.error(request, offer.reason or "This product cannot be delivered to your PIN code.")
+        return redirect(back)
+    cart = get_cart(request, create=True)
+    item = CartItem.objects.filter(cart=cart, variant=variant).first()
+    new_qty = min((item.quantity if item else 0) + qty, MAX_QTY_PER_LINE, offer.stock)
+    if new_qty < 1:
+        messages.error(request, "This product is out of stock.")
+        return redirect(back)
+    if item:
+        item.quantity = new_qty
+        item.save(update_fields=["quantity"])
+    else:
+        CartItem.objects.create(cart=cart, variant=variant, quantity=new_qty)
+    if request.POST.get("buy_now"):
+        return redirect("orders:checkout")
+    messages.success(request, f"Added {variant.product.name} ({variant.label}) to your cart.")
+    return redirect(back)
+
+
+@require_POST
+def cart_update(request, item_id):
+    cart = get_cart(request)
+    item = get_object_or_404(CartItem, pk=item_id, cart=cart) if cart else None
+    if item is None:
+        raise Http404
+    item.quantity = _qty(request.POST.get("quantity"), item.quantity)
+    item.save(update_fields=["quantity"])
+    return redirect("orders:cart")
+
+
+@require_POST
+def cart_remove(request, item_id):
+    cart = get_cart(request)
+    if cart:
+        CartItem.objects.filter(pk=item_id, cart=cart).delete()
+    messages.info(request, "Item removed from your cart.")
+    return redirect("orders:cart")
+
+
+@require_POST
+def cart_coupon(request):
+    cart = get_cart(request, create=True)
+    if request.POST.get("remove"):
+        cart.coupon = None
+        cart.save(update_fields=["coupon"])
+        messages.info(request, "Coupon removed.")
+        return redirect("orders:cart")
+    code = request.POST.get("code", "").strip().upper()
+    coupon = Coupon.objects.filter(code=code).first()
+    if not coupon:
+        messages.error(request, "That coupon code is not valid.")
+        return redirect("orders:cart")
+    cart.coupon = coupon
+    cart.save(update_fields=["coupon"])
+    totals = compute_cart(cart, current_pin(request), user=request.user)
+    if totals.coupon_error:
+        cart.coupon = None
+        cart.save(update_fields=["coupon"])
+        messages.error(request, totals.coupon_error)
+    else:
+        messages.success(request, f"Coupon {code} applied.")
+    return redirect("orders:cart")
+
+
+# ------------------------------------------------------------------ checkout
+
+
+def _slots_for(pin):
+    if pin is None or not pin.offers_slots:
+        return DeliverySlot.objects.none()
+    return pin.slots.filter(is_active=True)
+
+
+def checkout(request):
+    """A2 flow: cart re-check, address, PIN mismatch confirmation, serviceability re-check, payment."""
+    selected = current_pin(request)
+    cart = get_cart(request)
+    if not cart or not cart.items.exists():
+        messages.info(request, "Your cart is empty.")
+        return redirect("orders:cart")
+    if not selected.is_active:
+        messages.error(request, "Choose a PIN code where we deliver before checking out.")
+        return redirect("orders:cart")
+    cart_totals = compute_cart(cart, selected, user=request.user)
+    if not cart_totals.all_deliverable:
+        messages.error(request, "Some items in your cart need your attention before checkout.")
+        return redirect("orders:cart")
+
+    s = SiteSettings.get()
+    user = request.user if request.user.is_authenticated else None
+    initial = {"payment_method": "upi", "state": "Telangana" if (selected.pin and selected.pin.city == "Hyderabad") else "Andhra Pradesh",
+               "pincode": selected.code, "city": selected.pin.city if selected.pin else ""}
+    if user:
+        initial.update({"email": user.email or "", "phone": user.phone or "", "full_name": user.full_name, "ship_phone": user.phone or ""})
+        default = next((a for a in user.addresses.all() if a.is_default), None) or user.addresses.first()
+        if default:
+            initial["saved_address"] = str(default.pk)
+        else:
+            initial["saved_address"] = "new"
+
+    all_slots = DeliverySlot.objects.filter(is_active=True, pincode__status="active")
+    form = CheckoutForm(request.POST or None, user=user, slots=all_slots, initial=initial)
+    ctx = {"form": form, "totals": cart_totals, "slots": _slots_for(selected.pin), "site": s, "selected": selected}
+
+    if request.method != "POST" or not form.is_valid():
+        return render(request, "orders/checkout.html", ctx)
+
+    data = form.cleaned_data
+    address = data["address"]
+    delivery = pin_info(address["pincode"])
+    ctx["slots"] = _slots_for(delivery.pin)
+
+    # Address PIN differs from selected PIN: customer must confirm (A3.7).
+    if delivery.code != selected.code and not data.get("confirm_pin_mismatch"):
+        ctx["pin_mismatch"] = delivery
+        return render(request, "orders/checkout.html", ctx)
+
+    # Delivery slot must belong to the delivery PIN when that PIN offers slots.
+    slot = data.get("slot")
+    if delivery.pin and delivery.pin.offers_slots and ctx["slots"].exists():
+        if slot is None or slot.pincode_id != delivery.pin.id:
+            form.add_error("slot", "Choose a delivery slot.")
+            return render(request, "orders/checkout.html", ctx)
+    else:
+        slot = None
+
+    # Serviceability re-check before payment (A3.7, C4 10). Prices follow the delivery PIN.
+    totals = compute_cart(cart, delivery, express=data.get("express"), user=request.user, email=data["email"])
+    ctx["totals"] = totals
+    try:
+        if cart.coupon and totals.coupon_error:
+            raise services.CheckoutBlocked(f"Coupon {cart.coupon.code}: {totals.coupon_error}")
+        order = services.create_order(
+            totals=totals, pinfo=delivery, contact={"email": data["email"], "phone": data["phone"]}, address=address,
+            user=user, selected_pincode=selected.code, mismatch_confirmed=delivery.code != selected.code,
+            slot=slot, express=data.get("express"), notes=data.get("notes", ""), payment_method=data["payment_method"],
+        )
+    except services.CheckoutBlocked as e:
+        ctx["blocked"] = str(e)
+        return render(request, "orders/checkout.html", ctx)
+
+    if user and data.get("save_address") and (data.get("saved_address") or "new") == "new":
+        Address.objects.create(user=user, is_default=not user.addresses.exists(), **{k: v for k, v in address.items() if k not in ("latitude", "longitude")})
+    if user and not user.full_name and address.get("full_name"):
+        user.full_name = address["full_name"]
+        user.save(update_fields=["full_name"])
+    request.session["last_order"] = order.number
+    return _go_to_gateway(request, order)
+
+
+def _go_to_gateway(request, order):
+    try:
+        _, url = payments.start_payment(order)
+    except Exception:
+        log.exception("Could not start payment for %s", order.number)
+        messages.error(request, "We could not reach the payment gateway. Your order is saved. Please try paying again.")
+        return redirect(order.get_absolute_url())
+    return redirect(url)
+
+
+# ------------------------------------------------------------------ order pages
+
+
+def _get_order(number, token):
+    order = get_object_or_404(Order.objects.select_related("pincode", "user"), number=number, public_token=token)
+    if order.is_payment_open and order.is_payment_expired and order.payment_status != PaymentStatus.EXPIRED:
+        services.expire_stale_orders()
+        order.refresh_from_db()
+    return order
+
+
+def _clear_cart_after_payment(request, order):
+    if order.payment_status == PaymentStatus.PAID and request.session.get("last_order") == order.number:
+        cart = get_cart(request)
+        if cart:
+            cart.items.all().delete()
+            cart.coupon = None
+            cart.save(update_fields=["coupon"])
+        request.session.pop("last_order", None)
+
+
+def order_detail(request, number, token):
+    order = _get_order(number, token)
+    _clear_cart_after_payment(request, order)
+    s = SiteSettings.get()
+    now = timezone.now()
+    can_cancel = (
+        order.status in (OrderStatus.PAID, OrderStatus.CONFIRMED, OrderStatus.PACKED)
+        and order.paid_at and now <= order.paid_at + timedelta(hours=s.cancellation_window_hours)
+    )
+    can_return = (
+        order.status == OrderStatus.DELIVERED and order.delivered_at
+        and now <= order.delivered_at + timedelta(days=s.return_window_days)
+    )
+    open_requests = {r.kind for r in order.requests.all() if r.status == CustomerRequest.OPEN}
+    return render(request, "orders/detail.html", {
+        "order": order,
+        "items": order.items.all(),
+        "history": order.history.all(),
+        "requests": order.requests.all(),
+        "can_cancel": can_cancel and "cancel" not in open_requests,
+        "can_return": can_return and "return" not in open_requests,
+        "request_form": CustomerRequestForm(),
+        "is_mock": settings.PAYMENT_GATEWAY == "mock",
+    })
+
+
+def order_status_json(request, number, token):
+    order = _get_order(number, token)
+    return JsonResponse({"status": order.status, "payment_status": order.payment_status, "status_label": order.get_status_display()})
+
+
+@require_POST
+def order_pay(request, number, token):
+    """Retry payment for a pending, failed, or expired order (A4 retry loop)."""
+    order = _get_order(number, token)
+    if not order.is_payment_open:
+        messages.info(request, "This order does not need payment.")
+        return redirect(order.get_absolute_url())
+    try:
+        services.recheck_order(order)
+    except services.CheckoutBlocked as e:
+        messages.error(request, f"Payment blocked: {e}")
+        return redirect(order.get_absolute_url())
+    if order.is_payment_expired:
+        order.payment_status = PaymentStatus.PENDING
+        order.payment_expires_at = timezone.now() + timedelta(minutes=SiteSettings.get().pending_order_expiry_minutes)
+        order.save(update_fields=["payment_status", "payment_expires_at", "updated_at"])
+    request.session["last_order"] = order.number
+    return _go_to_gateway(request, order)
+
+
+def invoice(request, number, token):
+    order = _get_order(number, token)
+    if order.payment_status not in (PaymentStatus.PAID, PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUND_PENDING) or not order.invoice_number:
+        raise Http404("Invoice is available once payment is confirmed.")
+    s = SiteSettings.get()
+    inter_state = order.ship_state.strip().lower() != s.store_state.strip().lower()
+    return render(request, "orders/invoice.html", {"order": order, "items": order.items.all(), "inter_state": inter_state})
+
+
+@require_POST
+def order_request(request, number, token):
+    order = _get_order(number, token)
+    form = CustomerRequestForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Please tell us the reason.")
+        return redirect(order.get_absolute_url())
+    kind = form.cleaned_data["kind"]
+    s = SiteSettings.get()
+    now = timezone.now()
+    if kind == CustomerRequest.CANCEL:
+        ok = order.status in (OrderStatus.PAID, OrderStatus.CONFIRMED, OrderStatus.PACKED) and order.paid_at and now <= order.paid_at + timedelta(hours=s.cancellation_window_hours)
+    else:
+        ok = order.status == OrderStatus.DELIVERED and order.delivered_at and now <= order.delivered_at + timedelta(days=s.return_window_days)
+    if not ok:
+        messages.error(request, "This order is outside the window for that request. Please contact support.")
+        return redirect(order.get_absolute_url())
+    if order.requests.filter(kind=kind, status=CustomerRequest.OPEN).exists():
+        messages.info(request, "We already have your request and will get back to you soon.")
+        return redirect(order.get_absolute_url())
+    CustomerRequest.objects.create(order=order, kind=kind, reason=form.cleaned_data["reason"])
+    services.flag_for_review(order, f"Customer requested {'cancellation' if kind == 'cancel' else 'a return'}.", actor="customer")
+    messages.success(request, "Your request has been sent. We will email you once it is reviewed.")
+    return redirect(order.get_absolute_url())
+
+
+@require_POST
+def reorder(request, number, token):
+    """Add a past order's items to the cart, subject to current PIN availability (A3.9)."""
+    order = _get_order(number, token)
+    pinfo = current_pin(request)
+    items = [i for i in order.items.select_related("variant__product") if i.variant]
+    offers = offers_for_variants([i.variant for i in items], pinfo)
+    cart = get_cart(request, create=True)
+    added, skipped = [], []
+    with transaction.atomic():
+        for i in items:
+            o = offers[i.variant_id]
+            if not o.available:
+                skipped.append(f"{i.product_name} ({i.variant_label})")
+                continue
+            item, _ = CartItem.objects.get_or_create(cart=cart, variant=i.variant, defaults={"quantity": 0})
+            item.quantity = min(item.quantity + i.quantity, MAX_QTY_PER_LINE, o.stock)
+            item.save(update_fields=["quantity"])
+            added.append(i.product_name)
+    if added:
+        messages.success(request, f"Added {len(added)} item(s) to your cart.")
+    if skipped:
+        messages.warning(request, "Not available for your PIN code right now: " + ", ".join(skipped))
+    return redirect("orders:cart")
+
+
+# ------------------------------------------------------------------ gateways
+
+
+def mock_gateway(request, gateway_order_id):
+    """Simulated gateway page for development. Sends a signed server-side webhook."""
+    if settings.PAYMENT_GATEWAY != "mock":
+        raise Http404
+    attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), gateway_order_id=gateway_order_id, gateway="mock")
+    order = attempt.order
+    if request.method == "POST":
+        outcome = request.POST.get("outcome")
+        if outcome not in ("success", "fail", "cancel", "tampered", "nowebhook"):
+            return HttpResponseBadRequest()
+        if outcome != "nowebhook":
+            amount = attempt.amount_paise + 100 if outcome == "tampered" else None
+            body = payments.build_mock_event(attempt, "success" if outcome == "tampered" else outcome, amount_paise=amount)
+            payments.process_event(
+                gateway_name="mock", body=body, signature=payments.sign(body, settings.MOCK_WEBHOOK_SECRET),
+                event_id=f"evt_{attempt.gateway_order_id}_{outcome}_{timezone.now().timestamp()}", secret=settings.MOCK_WEBHOOK_SECRET,
+            )
+        return redirect(order.get_absolute_url() + "?from=gateway")
+    return render(request, "orders/mock_gateway.html", {"attempt": attempt, "order": order, "amount": attempt.amount_paise / 100})
+
+
+def razorpay_checkout(request, gateway_order_id):
+    attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), gateway_order_id=gateway_order_id, gateway="razorpay")
+    return render(request, "orders/razorpay_checkout.html", {
+        "attempt": attempt, "order": attempt.order, "key_id": settings.RAZORPAY_KEY_ID,
+        "return_url": reverse("orders:razorpay_return"),
+    })
+
+
+@require_POST
+def razorpay_return(request):
+    """Browser redirect after Razorpay Checkout. Informational only: never confirms the order."""
+    attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), gateway_order_id=request.POST.get("razorpay_order_id", ""), gateway="razorpay")
+    return redirect(attempt.order.get_absolute_url() + "?from=gateway")
+
+
+@csrf_exempt
+@require_POST
+def razorpay_webhook(request):
+    result = payments.process_event(
+        gateway_name="razorpay", body=request.body, signature=request.headers.get("X-Razorpay-Signature", ""),
+        event_id=request.headers.get("X-Razorpay-Event-Id", ""), secret=settings.RAZORPAY_WEBHOOK_SECRET,
+    )
+    if result.startswith("invalid signature"):
+        return HttpResponse(status=400)
+    return JsonResponse({"result": result})
+
+
+@csrf_exempt
+@require_POST
+def mock_webhook(request):
+    if settings.PAYMENT_GATEWAY != "mock":
+        raise Http404
+    result = payments.process_event(
+        gateway_name="mock", body=request.body, signature=request.headers.get("X-Mock-Signature", ""),
+        event_id=request.headers.get("X-Mock-Event-Id", ""), secret=settings.MOCK_WEBHOOK_SECRET,
+    )
+    if result.startswith("invalid signature"):
+        return HttpResponse(status=400)
+    return JsonResponse({"result": result})

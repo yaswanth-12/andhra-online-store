@@ -1,0 +1,105 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}{{ product.name }} · {{ site.store_name }}{% endblock %}
+{% block description %}{{ product.short_description }}{% endblock %}
+{% block content %}
+<div class="container">
+  <nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:1rem"><a href="{% url 'catalog:list' %}">Shop</a> / <a href="{% url 'catalog:list' %}?category={{ product.category.slug }}">{{ product.category.name }}</a> / {{ product.name }}</nav>
+  <div class="pdp">
+    <div class="gallery" data-gallery>
+      {% with imgs=product.images.all %}
+      <div class="main-img"><img data-main src="{{ imgs.0.src }}" alt="{{ imgs.0.alt_text }}" width="600" height="600"></div>
+      {% if imgs|length > 1 %}
+      <div class="thumbs" role="group" aria-label="Product images">
+        {% for img in imgs %}<button type="button" data-src="{{ img.src }}" data-alt="{{ img.alt_text }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"><img src="{{ img.src }}" alt="Show image {{ forloop.counter }}: {{ img.alt_text }}" loading="lazy"></button>{% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+    </div>
+
+    <div>
+      <p class="meta muted" style="margin:0">{% if product.is_vegetarian %}<span class="veg-mark" title="Vegetarian"></span> Vegetarian · {% endif %}{{ product.category.name }}</p>
+      <h1>{{ product.name }}</h1>
+      <div class="row" style="margin-bottom:.75rem">{% spice product.spice_level %}{% if product.average_rating %}<span>{{ product.average_rating|stars }} <a href="#reviews" class="small">{{ reviews|length }} review{{ reviews|length|pluralize }}</a></span>{% endif %}{% for t in product.dietary_tags.all %}<span class="badge badge-green">{{ t.name }}</span>{% endfor %}</div>
+      <p>{{ product.description }}</p>
+
+      {% if not pinfo.is_set %}
+        <div class="nd-box"><strong>Enter your PIN code</strong> to see the price and check delivery. <button class="linklike" type="button" data-open-pin>Enter PIN code</button></div>
+      {% elif not any_available %}
+        <div class="nd-box" role="note"><span class="badge badge-nd">Not deliverable</span><p style="margin:.5rem 0 0">{{ selected.reason }}</p>{% if pinfo.is_active %}<p class="small" style="margin:.25rem 0 0">Try another PIN code, or browse products available in {{ pinfo.code }}.</p>{% endif %}</div>
+        {% if not pinfo.is_active %}{% include "partials/notify_form.html" %}{% endif %}
+      {% endif %}
+
+      <form method="post" action="{% url 'orders:cart_add' %}" data-buy-form>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <fieldset class="variant-options">
+          <legend class="visually-hidden">Pack size</legend>
+          {% for o in offers %}
+          <label class="{% if pinfo.is_set and not o.available %}nd{% endif %}">
+            <input type="radio" name="variant" value="{{ o.variant.id }}" {% if o.variant.id == selected.variant.id %}checked{% endif %}
+                   data-available="{{ o.available|yesno:'1,0' }}" data-reason="{{ o.reason }}" data-stock="{{ o.stock }}"
+                   data-price="{% if o.price is not None %}{{ o.price|inr }}{% endif %}" data-mrp="{% if o.mrp and o.price and o.mrp > o.price %}{{ o.mrp|inr }}{% endif %}">
+            {{ o.variant.label }}
+            <small>{% if o.price is not None %}{{ o.price|inr }}{% else %}&nbsp;{% endif %}{% if pinfo.is_set and not o.available %} · Not deliverable{% endif %}</small>
+          </label>
+          {% endfor %}
+        </fieldset>
+
+        {% if selected and selected.price is not None %}
+        <p style="margin:0 0 .5rem"><span class="price" style="font-size:1.6rem" data-price-out>{{ selected.price|inr }}</span>
+          <span class="mrp" data-mrp-out>{% if selected.mrp and selected.mrp > selected.price %}{{ selected.mrp|inr }}{% endif %}</span>
+          <span class="small muted">{% if site.prices_include_gst %}incl. GST{% else %}+ GST{% endif %}</span></p>
+        <p class="small" data-stock-out>{% if selected.available %}{% if selected.stock <= site.low_stock_threshold %}<span class="stock-low">Only {{ selected.stock }} left</span>{% else %}<span class="stock-ok">In stock</span>{% endif %}{% endif %}</p>
+        {% endif %}
+        <p class="nd-reason small" data-reason-out {% if selected.available or not pinfo.is_set %}hidden{% endif %}>{{ selected.reason }}</p>
+
+        <div class="buy-row">
+          <div class="qty"><label for="qty" class="visually-hidden">Quantity</label>
+            <select id="qty" name="quantity">{% for n in "123456789"|make_list %}<option>{{ n }}</option>{% endfor %}<option>10</option></select></div>
+          <button class="btn btn-primary" type="submit" data-buy-btn {% if not selected.available %}disabled aria-disabled="true"{% endif %}>Add to cart</button>
+          <button class="btn btn-gold" type="submit" name="buy_now" value="1" data-buy-btn {% if not selected.available %}disabled aria-disabled="true"{% endif %}>Buy now</button>
+        </div>
+      </form>
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'catalog:favourite' product.slug %}" style="margin-top:.75rem">{% csrf_token %}
+        <button class="btn btn-ghost btn-sm" type="submit" aria-pressed="{{ is_favourite|yesno:'true,false' }}">{% if is_favourite %}&#9829; Saved to favourites{% else %}&#9825; Save to favourites{% endif %}</button>
+      </form>
+      {% endif %}
+      {% if pinfo.is_active %}<p class="small muted">Delivery to {{ pinfo.code }}: usually {{ pinfo.pin.promise_days }} working day{{ pinfo.pin.promise_days|pluralize }}.</p>{% endif %}
+
+      <div class="facts">
+        <details open><summary>Ingredients and allergens</summary>
+          <dl><dt>Ingredients</dt><dd>{{ product.ingredients|default:"Not listed" }}</dd><dt>Allergens</dt><dd>{{ product.allergens|default:"None declared" }}</dd></dl></details>
+        <details><summary>Shelf life and storage</summary>
+          <dl><dt>Shelf life</dt><dd>{{ product.shelf_life|default:"See pack" }}</dd><dt>Storage</dt><dd>{{ product.storage_instructions|default:"Store in a cool, dry place." }}</dd></dl></details>
+        <details><summary>Food safety</summary>
+          <dl><dt>FSSAI licence</dt><dd>{% if site.fssai_licence_number %}{{ site.fssai_licence_number }}{% else %}Licence application in progress{% endif %}</dd></dl></details>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" id="reviews" aria-labelledby="rev-h">
+    <h2 id="rev-h">Customer reviews</h2>
+    {% for r in reviews %}
+      <article class="review"><div class="row">{{ r.rating|stars }}<strong>{{ r.title }}</strong>{% if r.is_verified_purchase %}<span class="badge badge-green">Verified purchase</span>{% endif %}</div>
+      <p style="margin:.25rem 0">{{ r.body }}</p><p class="small muted">{{ r.user.get_short_name }}, {{ r.created_at|date:"j M Y" }}</p></article>
+    {% empty %}<p class="muted">No reviews yet.</p>{% endfor %}
+    {% if can_review %}
+      <details class="card" style="margin-top:1rem"><summary><strong>Write a review</strong></summary>
+        <form method="post" action="{% url 'catalog:review' product.slug %}" style="margin-top:1rem">{% csrf_token %}
+          <div class="field"><label for="rating">Rating</label><select id="rating" name="rating" required>{% for n in "54321"|make_list %}<option value="{{ n }}">{{ n }} star{{ n|pluralize }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="rt">Title</label><input id="rt" type="text" name="title" maxlength="120"></div>
+          <div class="field"><label for="rb">Your review</label><textarea id="rb" name="body" rows="3"></textarea></div>
+          <button class="btn btn-primary" type="submit">Post review</button>
+        </form></details>
+    {% elif not user.is_authenticated %}<p><a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a> to write a review.</p>{% endif %}
+  </section>
+
+  {% if related %}
+  <section class="section" aria-labelledby="rel-h">
+    <h2 id="rel-h">You may also like</h2>
+    {% with offers=related_offers %}<div class="product-grid">{% for product in related %}{% include "partials/product_card.html" %}{% endfor %}</div>{% endwith %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

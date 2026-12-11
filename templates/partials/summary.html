@@ -1,0 +1,10 @@
+{% load store %}
+<dl>
+  <dt>Items ({{ totals.item_count }})</dt><dd>{{ totals.subtotal|inr }}</dd>
+  {% if totals.discount_total %}<dt>Discount{% if totals.coupon %} ({{ totals.coupon.code }}){% endif %}</dt><dd style="color:var(--green)">&minus;{{ totals.discount_total|inr }}</dd>{% endif %}
+  <dt>Delivery</dt><dd>{% if totals.delivery_charge %}{{ totals.delivery_charge|inr }}{% else %}Free{% endif %}</dd>
+  {% if totals.express_charge %}<dt>Express delivery</dt><dd>{{ totals.express_charge|inr }}</dd>{% endif %}
+  <dt>GST {% if totals.prices_include_gst %}(included){% endif %}</dt><dd>{{ totals.gst_total|inr }}</dd>
+  <dt class="total">Total</dt><dd class="total">{{ totals.grand_total|inr }}</dd>
+</dl>
+{% if totals.free_delivery_gap and totals.free_delivery_gap > 0 %}<p class="small" style="margin:.75rem 0 0">Add {{ totals.free_delivery_gap|inr }} more for free delivery.</p>{% endif %}

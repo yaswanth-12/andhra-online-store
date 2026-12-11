@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load store %}
+{% block title %}Secure payment{% endblock %}
+{% block content %}
+<div class="narrow"><div class="card" style="text-align:center">
+  <div class="spinner" aria-hidden="true"></div>
+  <h1>Opening secure payment</h1>
+  <p>Order {{ order.number }} · {{ order.grand_total|inr:"always" }}</p>
+  <p><button class="btn btn-primary" id="rzp-open" type="button">Pay now</button></p>
+  <p><a href="{{ order.get_absolute_url }}">Back to order</a></p>
+  <form id="rzp-return" method="post" action="{{ return_url }}">{% csrf_token %}
+    <input type="hidden" name="razorpay_order_id" value="{{ attempt.gateway_order_id }}">
+    <input type="hidden" name="razorpay_payment_id"><input type="hidden" name="razorpay_signature">
+  </form>
+</div></div>
+{{ order.number|json_script:"rzp-order-number" }}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  var form = document.getElementById("rzp-return");
+  var options = {
+    key: "{{ key_id|escapejs }}",
+    order_id: "{{ attempt.gateway_order_id|escapejs }}",
+    amount: {{ attempt.amount_paise }},
+    currency: "INR",
+    name: "{{ site.store_name|escapejs }}",
+    description: "Order " + JSON.parse(document.getElementById("rzp-order-number").textContent),
+    prefill: { name: "{{ order.ship_name|escapejs }}", email: "{{ order.email|escapejs }}", contact: "{{ order.phone|escapejs }}", method: "{{ attempt.method|escapejs }}" },
+    theme: { color: "#7A1F1F" },
+    handler: function (resp) {
+      form.razorpay_payment_id.value = resp.razorpay_payment_id;
+      form.razorpay_signature.value = resp.razorpay_signature;
+      form.submit();
+    },
+    modal: { ondismiss: function () { window.location.href = "{{ order.get_absolute_url|escapejs }}"; } }
+  };
+  var rzp = new Razorpay(options);
+  rzp.on("payment.failed", function () { /* the webhook records the failure; customer can retry */ });
+  document.getElementById("rzp-open").addEventListener("click", function () { rzp.open(); });
+  rzp.open();
+})();
+</script>
+{% endblock %}

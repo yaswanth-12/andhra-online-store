@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Favourites · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="container account-layout">
+  {% include "accounts/_nav.html" %}
+  <section>
+    <h1>Favourites</h1>
+    {% if products %}<div class="product-grid">{% for product in products %}{% include "partials/product_card.html" %}{% endfor %}</div>
+    {% else %}<p>Tap "Save to favourites" on any product to keep it here.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

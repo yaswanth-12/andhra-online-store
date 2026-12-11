@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Terms of use · {{ site.store_name }}{% endblock %}
+{% block content %}<div class="narrow card stack">
+<h1>Terms of use</h1>
+<p class="alert alert-warning">Draft placeholder. Final terms, cancellation and return windows must be confirmed by the business before launch.</p>
+<h2>Orders and payment</h2>
+<p>We accept online payment only. An order is confirmed only after the payment gateway confirms your payment. If a payment fails, no order is confirmed and you can try again.</p>
+<h2>Delivery</h2>
+<p>We deliver on working days, Monday to Saturday except public holidays, to the PIN codes we serve. Orders placed after the daily cut-off start on the next working day.</p>
+<h2>Cancellations and returns</h2>
+<p>You can request a cancellation within {{ site.cancellation_window_hours }} hours of paying, and a return within {{ site.return_window_days }} days of delivery, from your order page. Refunds go back through the payment gateway.</p>
+</div>{% endblock %}

@@ -1,0 +1,15 @@
+{% load store %}<!doctype html><html><body style="margin:0;background:#FFF8EC;font-family:Arial,sans-serif;color:#3B2A1E">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:12px;overflow:hidden">
+<tr><td style="background:#7A1F1F;color:#FFF8EC;padding:18px 24px;font-size:20px;font-family:Georgia,serif">{{ site.store_name }}</td></tr>
+<tr><td style="padding:24px">
+<p>Hello {{ order.ship_name }},</p>
+<p>{% if kind == "confirmation" %}Thank you! We have received your payment and order <strong>{{ order.number }}</strong> is confirmed with our team.{% elif kind == "dispatched" %}Your order <strong>{{ order.number }}</strong> is on its way.{% elif kind == "delivered" %}Your order <strong>{{ order.number }}</strong> has been delivered. We hope you enjoy it!{% elif kind == "refunded" %}We have processed a refund for order <strong>{{ order.number }}</strong>. It can take 5 to 7 working days to reach your account.{% endif %}</p>
+<table width="100%" cellpadding="6" style="border-collapse:collapse;font-size:14px">
+{% for i in order.items.all %}<tr style="border-bottom:1px solid #E6D8C0"><td>{{ i.product_name }} ({{ i.variant_label }}) &times; {{ i.quantity }}</td><td align="right">{{ i.line_total|inr:"always" }}</td></tr>{% endfor %}
+<tr><td><strong>Total paid</strong></td><td align="right"><strong>{{ order.grand_total|inr:"always" }}</strong></td></tr></table>
+<p style="font-size:14px">Delivering to {{ order.ship_name }}, {{ order.address_one_line }}</p>
+<p><a href="{{ order_url }}" style="display:inline-block;background:#7A1F1F;color:#FFF8EC;padding:10px 18px;border-radius:8px;text-decoration:none">View your order</a></p>
+</td></tr>
+<tr><td style="background:#2B2B2B;color:#E9E2D6;padding:14px 24px;font-size:12px">{{ site.store_name }} · {{ site.support_email }}{% if site.fssai_licence_number %} · FSSAI {{ site.fssai_licence_number }}{% endif %}</td></tr>
+</table></td></tr></table></body></html>

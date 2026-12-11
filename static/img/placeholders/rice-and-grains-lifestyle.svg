@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Rice and Grains served">
+<rect width="600" height="600" fill="#F3E6CF"/>
+<rect y="380" width="600" height="220" fill="#6B4A2F" opacity="0.35"/>
+<ellipse cx="300" cy="380" rx="210" ry="70" fill="#2F5D3A"/>
+<ellipse cx="300" cy="370" rx="190" ry="58" fill="#3E7A4C"/>
+<ellipse cx="300" cy="350" rx="120" ry="40" fill="#FFF8EC"/>
+<ellipse cx="300" cy="340" rx="95" ry="28" fill="#A08C6A"/>
+<circle cx="270" cy="332" r="9" fill="#D9A404"/><circle cx="318" cy="338" r="7" fill="#D9A404"/><circle cx="296" cy="326" r="6" fill="#FFF8EC" opacity="0.6"/>
+<path d="M470 200 c30 40 30 80 0 110 c-30 -30 -30 -70 0 -110z" fill="#2F5D3A" opacity="0.7"/>
+<path d="M120 220 c25 30 25 60 0 85 c-25 -25 -25 -55 0 -85z" fill="#2F5D3A" opacity="0.5"/>
+</svg>
