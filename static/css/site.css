@@ -301,7 +301,7 @@ dialog.pin-dialog::backdrop { background: rgba(43, 23, 15, .55); }
 .timeline { list-style: none; padding: 0; margin: 0; border-left: 3px solid var(--line); }
 .timeline li { padding: 0 0 1rem 1rem; position: relative; }
 .timeline li::before { content: ""; position: absolute; left: -9px; top: .35rem; width: 15px; height: 15px; border-radius: 50%; background: var(--green); border: 3px solid var(--cream); }
-.status-pill { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-weight: 800; font-size: .82rem; background: var(--cream-deep); color: var(--brown); }
+.status-pill { display: inline-block; white-space: nowrap; padding: .2rem .7rem; border-radius: 999px; font-weight: 800; font-size: .82rem; background: var(--cream-deep); color: var(--brown); }
 .status-pill.paid, .status-pill.confirmed, .status-pill.delivered { background: var(--green-soft); color: var(--green); }
 .status-pill.placed { background: var(--gold-soft); color: #4A3608; }
 .status-pill.cancelled, .status-pill.failed, .status-pill.returned { background: var(--error-soft); color: var(--error); }
@@ -401,3 +401,34 @@ table.simple td.num, table.simple th.num { text-align: right; }
 .form-grid { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 .form-grid > * { min-width: 0; }
 input[type=date], input[type=time], input[type=datetime-local] { min-width: 0; }
+
+/* Compact data tables: short values stay on one line; the wrapper scrolls sideways if needed. */
+.compact-table th, .compact-table td { white-space: nowrap; padding-left: .55rem; padding-right: .55rem; }
+.compact-table td.wrap-ok { white-space: normal; min-width: 8rem; }
+.cell-main { display: block; font-weight: 600; }
+.cell-sub { display: block; font-size: .8rem; color: var(--brown-muted); }
+
+/* Copy PIN settings panel */
+.copy-pins .lead-help { max-width: 70ch; margin-top: -.25rem; }
+.copy-grid { display: grid; gap: 1.5rem; margin-bottom: 1rem; }
+@media (min-width: 1000px) { .copy-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+.step-label { font-weight: 800; font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; color: var(--brown-muted); margin: 1rem 0 .35rem; }
+.option-card { display: flex; gap: .7rem; align-items: flex-start; border: 1.5px solid var(--line); border-radius: 10px; padding: .7rem .85rem; margin-bottom: .5rem; cursor: pointer; background: var(--white); }
+.option-card:has(input:checked) { border-color: var(--maroon); background: #FFF9F2; }
+.option-card input { margin-top: .25rem; width: 1.1rem; height: 1.1rem; accent-color: var(--maroon); flex: none; }
+.option-card .small { display: block; color: var(--brown-muted); margin-top: .15rem; line-height: 1.45; }
+.pin-picker { border: 0; padding: 0; margin: 0; }
+.pin-picker legend { font-weight: 700; margin-bottom: .3rem; font-size: .95rem; }
+.picker-tools { display: flex; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.picker-tools input[type=search] { flex: 1; height: 2.5rem; padding: .4rem .7rem; }
+.picker-tools .btn { white-space: nowrap; }
+.picker-list { border: 1.5px solid #CDBB9F; border-radius: 10px; max-height: 21rem; overflow-y: auto; background: var(--white); }
+.pin-picker .picker-item { display: grid; font-weight: 500; margin: 0; font-size: .95rem; grid-template-columns: auto 4.2rem 1fr auto; gap: .6rem; align-items: center; padding: .5rem .8rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+.picker-item:last-child { border-bottom: 0; }
+.picker-item:hover { background: var(--cream); }
+.picker-item:has(input:checked) { background: #FFF9F2; }
+.picker-item input { width: 1.1rem; height: 1.1rem; accent-color: var(--maroon); margin: 0; }
+.picker-item.is-source { opacity: .5; cursor: not-allowed; }
+.picker-item.is-source .picker-area::after { content: " (copying from this one)"; font-size: .8rem; }
+.picker-code { font-weight: 800; }
+.pin-picker .picker-item[hidden] { display: none; }

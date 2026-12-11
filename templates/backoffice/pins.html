@@ -5,32 +5,88 @@
   {% if perms.locations.add_pincode %}<div class="toolbar-actions"><a class="btn btn-primary btn-sm" href="{% url 'backoffice:pin_new' %}">Add PIN code</a><a class="btn btn-secondary btn-sm" href="{% url 'backoffice:pin_upload' %}">Bulk upload CSV</a></div>{% endif %}</div>
 <form class="filters-bar" method="get"><div><label for="pq">Search</label><input id="pq" type="search" name="q" value="{{ q }}"></div>
   <div><label for="ps">Status</label><select id="ps" name="status"><option value="">All</option>{% for k, l in statuses %}<option value="{{ k }}" {% if request.GET.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><button class="btn btn-sm btn-primary">Filter</button></form>
-<div class="card table-wrap"><table class="simple">
-  <thead><tr><th>PIN</th><th>Area</th><th>Group</th><th>Status</th><th class="num">Charge</th><th class="num">Free above</th><th>Days</th><th>Cut-off</th><th>Method</th><th>Slots</th><th class="num">Open orders</th><th class="num">Sign-ups</th></tr></thead>
+<div class="card table-wrap"><table class="simple compact-table pin-table">
+  <thead><tr><th>PIN</th><th>Area and group</th><th>Status</th><th class="num">Charge</th><th class="num">Free over</th><th class="num">Days</th><th>Cut-off</th><th>Delivery by</th><th>Slots</th><th class="num">Open orders</th><th class="num">Sign-ups</th></tr></thead>
   <tbody>{% for p, n in rows %}<tr>
     <td>{% if perms.locations.change_pincode %}<a href="{% url 'backoffice:pin_edit' p.pk %}"><strong>{{ p.code }}</strong></a>{% else %}<strong>{{ p.code }}</strong>{% endif %}</td>
-    <td>{{ p.area_name }}, {{ p.city }}</td><td>{{ p.group|default:"-" }}</td>
+    <td class="wrap-ok"><span class="cell-main">{{ p.area_name }}</span><span class="cell-sub">{{ p.group|default:p.city }}</span></td>
     <td><span class="status-pill {% if p.status == 'active' %}paid{% elif p.status == 'inactive' %}cancelled{% else %}placed{% endif %}">{{ p.get_status_display }}</span></td>
     <td class="num">{{ p.delivery_charge|inr }}</td><td class="num">{{ p.free_delivery_threshold|inr|default:"-" }}</td>
-    <td>{{ p.promise_days }}</td><td>{{ p.cutoff|time:"g:i A" }}</td><td>{{ p.get_delivery_method_display }}</td><td>{{ p.offers_slots|yesno:"Yes,No" }}</td>
+    <td class="num">{{ p.promise_days }}</td><td>{{ p.cutoff|time:"g:i A" }}</td>
+    <td>{% if p.delivery_method == "own_staff" %}Own staff{% elif p.delivery_method == "courier" %}Courier{% else %}{{ p.get_delivery_method_display }}{% endif %}</td>
+    <td>{{ p.offers_slots|yesno:"Yes,No" }}</td>
     <td class="num">{{ p.open_orders }}</td><td class="num">{% if n %}<a href="{% url 'backoffice:notify' %}">{{ n }}</a>{% else %}0{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="12" class="muted">No PIN codes.</td></tr>{% endfor %}</tbody></table></div>
+  {% empty %}<tr><td colspan="11" class="muted">No PIN codes.</td></tr>{% endfor %}</tbody></table></div>
 
 {% if unknown_demand %}<section class="card" style="margin-top:1rem"><h2>Sign-ups for PIN codes not in the register</h2>
   <p class="small">{% for code, n in unknown_demand %}<strong>{{ code }}</strong> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}</p></section>{% endif %}
 
 {% if perms.locations.change_pincode %}
-<section class="card" style="margin-top:1rem"><h2>Copy settings from one PIN code to others</h2>
-  <form method="post" action="{% url 'backoffice:pin_copy' %}" class="stack">{% csrf_token %}
-    <div class="grid-2">
-      <div class="field"><label for="src">Copy from</label><select id="src" name="source">{% for p in all_pins %}<option value="{{ p.pk }}">{{ p.code }} {{ p.area_name }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="tg">Copy to (hold Ctrl or Cmd to pick several)</label><select id="tg" name="targets" multiple size="6">{% for p in all_pins %}<option value="{{ p.pk }}">{{ p.code }} {{ p.area_name }}</option>{% endfor %}</select></div>
+<section class="card copy-pins" style="margin-top:1rem"><h2>Copy settings from one PIN code to others</h2>
+  <p class="lead-help">Set up one PIN code the way you want, then copy its delivery settings to other PIN codes in one go.
+    Useful when opening a new area: every PIN in the area usually shares the same charge, timing and slots.</p>
+  <form method="post" action="{% url 'backoffice:pin_copy' %}" data-pin-copy>{% csrf_token %}
+    <div class="copy-grid">
+      <div>
+        <div class="field"><label for="src">1. Copy from</label>
+          <select id="src" name="source" data-copy-source>{% for p in all_pins %}<option value="{{ p.pk }}">{{ p.code }} {{ p.area_name }} ({{ p.get_status_display }})</option>{% endfor %}</select></div>
+        <p class="step-label">Always copied</p>
+        <p class="small muted" style="margin-top:0">Delivery charge, free-delivery amount, delivery time in days, order cut-off time,
+          who delivers (own staff or courier), whether slots are offered, and the PIN group.</p>
+        <p class="step-label">Also copy (optional)</p>
+        <label class="option-card"><input type="checkbox" name="include_slots" checked>
+          <span><strong>Delivery slots</strong><span class="small">The time windows customers pick at checkout, such as 10 AM to 1 PM.
+            Replaces the slots the other PIN codes have now.</span></span></label>
+        <label class="option-card"><input type="checkbox" name="include_availability">
+          <span><strong>Product availability and PIN prices</strong><span class="small">Which products are switched on or off for this PIN code,
+            and any special price set only for it. Replaces the other PIN codes' own rules. Rules set on a PIN group are not touched.</span></span></label>
+        <label class="option-card"><input type="checkbox" name="include_status">
+          <span><strong>Status</strong><span class="small">Makes the other PIN codes Active, Coming soon or Inactive like this one.
+            Going Inactive flags their open orders for review. Going Active emails their notify list only if automatic sending is on in Settings.</span></span></label>
+      </div>
+      <fieldset class="field pin-picker"><legend>2. Copy to</legend>
+        <div class="picker-tools"><input type="search" placeholder="Filter by PIN, area or group" aria-label="Filter PIN codes" data-picker-filter>
+          <button type="button" class="btn btn-secondary btn-sm" data-picker-all>Select shown</button>
+          <button type="button" class="linklike small" data-picker-none>Clear</button></div>
+        <div class="picker-list" role="group" aria-label="PIN codes to copy to">
+          {% for p in all_pins %}<label class="picker-item" data-search="{{ p.code }} {{ p.area_name|lower }} {{ p.city|lower }} {{ p.group|default:''|lower }}">
+            <input type="checkbox" name="targets" value="{{ p.pk }}">
+            <span class="picker-code">{{ p.code }}</span><span class="picker-area">{{ p.area_name }}{% if p.group %}<span class="cell-sub">{{ p.group }}</span>{% endif %}</span>
+            <span class="status-pill {% if p.status == 'active' %}paid{% elif p.status == 'inactive' %}cancelled{% else %}placed{% endif %}">{{ p.get_status_display }}</span></label>{% endfor %}
+        </div>
+        <p class="small muted" data-picker-count>No PIN codes selected.</p>
+      </fieldset>
     </div>
-    <p class="small">Always copies delivery charge, free-delivery threshold, delivery time, cut-off, method, slots setting and group.</p>
-    <label class="check"><input type="checkbox" name="include_slots" checked> <span>Also copy delivery slots</span></label>
-    <label class="check"><input type="checkbox" name="include_availability"> <span>Also copy product availability and PIN prices</span></label>
-    <label class="check"><input type="checkbox" name="include_status"> <span>Also copy the status</span></label>
-    <button class="btn btn-primary btn-sm">Copy settings</button>
+    <button class="btn btn-primary btn-sm" data-copy-submit disabled>Copy settings</button>
   </form></section>
+<script>
+(function () {
+  var form = document.querySelector("[data-pin-copy]"); if (!form) return;
+  var src = form.querySelector("[data-copy-source]"), filter = form.querySelector("[data-picker-filter]");
+  var items = [].slice.call(form.querySelectorAll(".picker-item")), count = form.querySelector("[data-picker-count]");
+  var submit = form.querySelector("[data-copy-submit]");
+  function refresh() {
+    items.forEach(function (it) {
+      var cb = it.querySelector("input"), isSrc = cb.value === src.value;
+      cb.disabled = isSrc; if (isSrc) cb.checked = false;
+      it.classList.toggle("is-source", isSrc);
+    });
+    var n = items.filter(function (it) { return it.querySelector("input").checked; }).length;
+    count.textContent = n ? n + " PIN code" + (n > 1 ? "s" : "") + " will be updated." : "No PIN codes selected.";
+    submit.disabled = !n;
+  }
+  filter.addEventListener("input", function () {
+    var q = filter.value.trim().toLowerCase();
+    items.forEach(function (it) { it.hidden = q && it.dataset.search.indexOf(q) === -1; });
+  });
+  form.querySelector("[data-picker-all]").addEventListener("click", function () {
+    items.forEach(function (it) { var cb = it.querySelector("input"); if (!it.hidden && !cb.disabled) cb.checked = true; }); refresh();
+  });
+  form.querySelector("[data-picker-none]").addEventListener("click", function () {
+    items.forEach(function (it) { it.querySelector("input").checked = false; }); refresh();
+  });
+  form.addEventListener("change", refresh); refresh();
+})();
+</script>
 {% endif %}
 {% endblock %}

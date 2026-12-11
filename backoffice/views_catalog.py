@@ -53,7 +53,7 @@ def pin_list(request):
     known = set(PinCode.objects.values_list("code", flat=True))
     unknown_demand = [(code, n) for code, n in sorted(signups.items(), key=lambda t: -t[1]) if code not in known]
     return render(request, "backoffice/pins.html", {"rows": rows, "unknown_demand": unknown_demand, "q": q,
-                                                     "statuses": PinCode.STATUS_CHOICES, "all_pins": PinCode.objects.all()})
+                                                     "statuses": PinCode.STATUS_CHOICES, "all_pins": PinCode.objects.select_related("group").order_by("code")})
 
 
 @staff_perm("locations.change_pincode", "locations.add_pincode")
@@ -86,6 +86,9 @@ def pin_copy(request):
     """Copy delivery settings and slots from one PIN code to others (B4.2)."""
     src = get_object_or_404(PinCode, pk=request.POST.get("source"))
     targets = PinCode.objects.filter(pk__in=request.POST.getlist("targets")).exclude(pk=src.pk)
+    if not targets.exists():
+        messages.warning(request, "Pick at least one PIN code to copy to.")
+        return redirect("backoffice:pins")
     fields = ["delivery_charge", "free_delivery_threshold", "estimated_delivery_days", "same_day_cutoff", "delivery_method", "offers_slots", "group"]
     if request.POST.get("include_status"):
         fields.append("status")
