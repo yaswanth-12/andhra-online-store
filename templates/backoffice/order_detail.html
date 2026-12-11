@@ -110,8 +110,8 @@
 
   <section class="card"><h2>Payments and refunds</h2>
     <table class="simple small"><tbody>
-      {% for p in payments %}<tr><td>{{ p.created_at|date:"d M, g:i A" }}</td><td>{{ p.gateway }} {{ p.gateway_payment_id|default:p.gateway_order_id }}</td><td>{{ p.method }}</td><td>{{ p.get_status_display }}{% if p.error_reason %}: {{ p.error_reason }}{% endif %}</td></tr>{% endfor %}
-      {% for r in refunds %}<tr><td>{{ r.created_at|date:"d M, g:i A" }}</td><td>Refund {{ r.gateway_refund_id }}</td><td>{{ r.amount|inr }}</td><td>{{ r.get_status_display }}{% if r.error %}: {{ r.error }}{% endif %}</td></tr>{% endfor %}
+      {% for p in payments %}<tr><td style="white-space:nowrap">{{ p.created_at|date:"d M" }}<br><span class="small muted">{{ p.created_at|date:"g:i A" }}</span></td><td>{{ p.gateway }} {{ p.gateway_payment_id|default:p.gateway_order_id }}</td><td>{{ p.method }}</td><td>{{ p.get_status_display }}{% if p.error_reason %}: {{ p.error_reason }}{% endif %}</td></tr>{% endfor %}
+      {% for r in refunds %}<tr><td style="white-space:nowrap">{{ r.created_at|date:"d M" }}<br><span class="small muted">{{ r.created_at|date:"g:i A" }}</span></td><td>Refund {{ r.gateway_refund_id }}</td><td>{{ r.amount|inr }}</td><td>{{ r.get_status_display }}{% if r.error %}: {{ r.error }}{% endif %}</td></tr>{% endfor %}
     </tbody></table>
     <p class="small muted">Card and bank details are never stored or shown.</p>
   </section>

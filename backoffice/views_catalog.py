@@ -134,7 +134,8 @@ def pin_upload(request):
             base = {f: getattr(pin, f) for f in PIN_FIELDS} if pin else {}
             if pin and base.get("group") is not None:
                 base["group"] = base["group"].pk
-            merged = {**{k: v for k, v in base.items() if v is not None}, **{k: v for k, v in data.items() if v not in ("",)}}
+            defaults = {} if pin else {"status": PinCode.COMING_SOON, "delivery_charge": "0", "delivery_method": PinCode.OWN_STAFF}
+            merged = {**defaults, **{k: v for k, v in base.items() if v is not None}, **{k: v for k, v in data.items() if v not in ("",)}}
             form = PinForm(merged, instance=pin)
             if form.is_valid():
                 before = audit.model_snapshot(pin) if pin else {}

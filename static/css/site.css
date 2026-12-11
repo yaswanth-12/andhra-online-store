@@ -312,8 +312,9 @@ table.simple td.num, table.simple th.num { text-align: right; }
 
 /* ---------- Back office ---------- */
 .staff-body { background: #F7F1E6; }
-.staff-shell { display: grid; min-height: 100vh; }
-@media (min-width: 980px) { .staff-shell { grid-template-columns: 230px 1fr; } }
+.staff-shell { display: grid; min-height: 100vh; grid-template-rows: auto 1fr; }
+@media (max-width: 979px) { .staff-nav .brand-name { margin-bottom: .5rem; } }
+@media (min-width: 980px) { .staff-shell { grid-template-columns: 230px 1fr; grid-template-rows: none; } }
 .staff-nav { background: var(--charcoal); color: #EEE; padding: 1rem .75rem; }
 .staff-nav .brand-name { color: var(--cream); font-size: 1.1rem; display: block; margin: 0 .5rem 1rem; }
 .staff-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .15rem; }

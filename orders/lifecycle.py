@@ -97,6 +97,8 @@ def staff_update(order, new, user, reason=""):
         raise TransitionError("This order is not assigned to you.")
     if new not in STAFF_OUTCOMES:
         raise TransitionError("Not allowed.")
+    if new == S.FAILED and not reason.strip():
+        raise TransitionError("A reason is required for a failed delivery.")
     if order.status in (S.ASSIGNED, S.RESCHEDULED) and new in (S.DELIVERED, S.FAILED):
         order = change_status(order, S.DISPATCHED, user=user, note="Out for delivery")
     return change_status(order, new, user=user, reason=reason)

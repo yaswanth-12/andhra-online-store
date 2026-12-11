@@ -9,6 +9,9 @@ from locations.models import DeliverySlot, PinCode, PinGroup
 
 
 def make_world():
+    from django.core.cache import cache
+
+    cache.clear()  # SiteSettings is cached; tests roll back the database but not the cache
     grp = PinGroup.objects.create(name="Hyd West", city="Hyderabad")
     vgrp = PinGroup.objects.create(name="Vijayawada", city="Vijayawada")
     active = PinCode.objects.create(code="500081", city="Hyderabad", area_name="Madhapur", group=grp, status="active",
