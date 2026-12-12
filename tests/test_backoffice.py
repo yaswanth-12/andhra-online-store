@@ -19,7 +19,7 @@ from logistics.models import Route
 from orders import lifecycle, payments
 from orders.models import Order, OrderStatus, PaymentStatus
 
-from .factories import CHECKOUT, make_world
+from .factories import CHECKOUT, make_world, shopper
 
 TZ = timezone.get_current_timezone()
 
@@ -27,7 +27,7 @@ TZ = timezone.get_current_timezone()
 def paid_order(client, w, qty=1, **over):
     client.post("/pincode/", {"pincode": over.get("pincode", "500081")})
     client.post("/cart/add/", {"variant": w["variant"].id, "quantity": qty})
-    client.post("/checkout/", dict(CHECKOUT, **over))
+    shopper(client).post("/checkout/", dict(CHECKOUT, **over))
     order = Order.objects.latest("id")
     attempt = order.payments.latest("id")
     body = payments.build_mock_event(attempt, "success")
@@ -98,7 +98,7 @@ class LifecycleTests(TestCase):
         o.refresh_from_db()
         self.assertTrue(o.needs_review)
         self.client.post("/cart/add/", {"variant": self.w["variant"].id})
-        r = self.client.get("/checkout/")
+        r = shopper(self.client).get("/checkout/")
         self.assertRedirects(r, "/cart/")
 
     def test_active_pin_notifies_subscribers_with_unsubscribe(self):

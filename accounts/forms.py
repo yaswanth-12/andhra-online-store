@@ -34,32 +34,60 @@ class OTPForm(forms.Form):
 
 
 class RegisterForm(forms.Form):
-    full_name = forms.CharField(max_length=150, widget=forms.TextInput(attrs={"autocomplete": "name"}))
-    email = forms.EmailField(widget=forms.EmailInput(attrs={"autocomplete": "email"}))
-    phone = forms.CharField(label="Mobile number", max_length=13, widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}))
+    """Sign up: name, a password, and either an email or a mobile number (the customer chooses).
+    The confirmation code goes to the one they chose."""
+
+    full_name = forms.CharField(label="Full name", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    method = forms.ChoiceField(
+        label="Sign up with", choices=[("email", "Email"), ("phone", "Mobile number")], initial="email",
+        widget=forms.RadioSelect,
+    )
+    email = forms.EmailField(required=False, widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "you@example.com"}))
+    phone = forms.CharField(label="Mobile number", max_length=13, required=False,
+                            widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel", "placeholder": "10-digit mobile number"}))
     password = forms.CharField(
-        required=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
-        help_text="Optional. You can always sign in with a one-time code instead.",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="At least 8 characters. Avoid common words and only numbers.",
     )
 
-    def clean_email(self):
-        e = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=e).exists():
-            raise forms.ValidationError("An account with this email already exists. Please sign in.")
-        return e
-
-    def clean_phone(self):
-        p = normalize_phone(self.cleaned_data["phone"])
-        phone_validator(p)
-        if User.objects.filter(phone=p).exists():
-            raise forms.ValidationError("An account with this mobile number already exists. Please sign in.")
-        return p
+    def clean_full_name(self):
+        name = self.cleaned_data["full_name"].strip()
+        if not name:
+            raise forms.ValidationError("Please enter your name.")
+        return name
 
     def clean_password(self):
         pw = self.cleaned_data.get("password")
-        if pw:
-            password_validation.validate_password(pw)
+        password_validation.validate_password(pw)
         return pw
+
+    def clean(self):
+        data = super().clean()
+        method = data.get("method") or "email"
+        if method == "email":
+            e = (data.get("email") or "").lower()
+            if not e:
+                self.add_error("email", "Enter your email, or choose Mobile number.")
+            elif User.objects.filter(email__iexact=e).exists():
+                self.add_error("email", "An account with this email already exists. Please sign in.")
+            data["email"], data["phone"] = e or None, None
+        else:
+            raw = (data.get("phone") or "").strip()
+            if not raw:
+                self.add_error("phone", "Enter your mobile number, or choose Email.")
+            else:
+                p = normalize_phone(raw)
+                try:
+                    phone_validator(p)
+                except forms.ValidationError as exc:
+                    self.add_error("phone", exc)
+                else:
+                    if User.objects.filter(phone=p).exists():
+                        self.add_error("phone", "An account with this mobile number already exists. Please sign in.")
+                data["phone"] = p
+            data["email"] = None
+        data["identifier"] = data.get("email") if method == "email" else data.get("phone")
+        return data
 
 
 class ProfileForm(forms.ModelForm):

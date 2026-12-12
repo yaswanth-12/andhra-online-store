@@ -24,6 +24,28 @@
     }
     form.addEventListener("input", function (e) { if (e.isTrusted && e.target.dataset) delete e.target.dataset.autofilled; });
 
+    // Map mode: the area, city, state and PIN code show as one line; "Edit" opens the fields.
+    var summary = form.querySelector("[data-map-summary-text]"), filled = form.querySelector("[data-map-filled]");
+    function val(n) { var el = form.querySelector("[name=" + n + "]"); return el ? el.value.trim() : ""; }
+    function updateSummary() {
+      if (!summary) return;
+      var parts = [val("line2"), val("city"), [val("state"), val("pincode")].filter(Boolean).join(" ")].filter(Boolean);
+      summary.textContent = parts.length && val("pincode") ? parts.join(", ") : "Share your location or drop the pin to fill these in.";
+    }
+    if (summary) {
+      ["line2", "city", "state", "pincode"].forEach(function (n) {
+        var el = form.querySelector("[name=" + n + "]");
+        if (el) { el.addEventListener("input", updateSummary); el.addEventListener("change", updateSummary); }
+      });
+      var edit = form.querySelector("[data-map-edit]");
+      if (edit && filled) edit.addEventListener("click", function () {
+        var open = filled.classList.toggle("editing");
+        edit.textContent = open ? "Done" : "Edit";
+        if (open) { var f = filled.querySelector("input, select"); if (f) f.focus(); }
+      });
+      updateSummary();
+    }
+
     function lookup(lat, lng) {
       clearTimeout(timer);
       timer = setTimeout(function () {
@@ -32,7 +54,8 @@
           .then(function (d) {
             if (d.error) { say(d.error, "warn"); return; }
             setField("line2", d.line2); setField("city", d.city); setField("state", d.state); setField("pincode", d.pincode);
-            if (!d.pincode) say("Pin saved. We could not work out the PIN code here, so please type it below.", "warn");
+            updateSummary();
+            if (!d.pincode) { say("Pin saved. We could not work out the PIN code here, so please type it below.", "warn"); if (filled) filled.classList.add("editing"); }
             else if (d.serviceable) say("Pin saved. We deliver to PIN code " + d.pincode + ". Add your house or flat number below.", "ok");
             else say("Pin saved. PIN code " + d.pincode + " is not taking orders yet (" + d.pin_status + ").", "warn");
           })

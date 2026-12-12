@@ -3,13 +3,14 @@
 {% block content %}
 <div class="narrow" style="max-width:480px"><div class="card">
   <h1>Sign in</h1>
+  {% if "/checkout/" in next %}<div class="alert alert-info checkout-gate" role="status"><div><strong>Almost there.</strong> Sign in, or <a href="{% url 'accounts:register' %}?next={{ next|urlencode }}">create an account</a>, to place your order. Your cart is saved and you will come straight back to checkout.</div></div>{% endif %}
   <div class="tabs" role="tablist">
     <a href="?mode=otp{% if next %}&next={{ next|urlencode }}{% endif %}" role="tab" aria-selected="{% if mode != 'password' %}true{% else %}false{% endif %}">One-time code</a>
     <a href="?mode=password{% if next %}&next={{ next|urlencode }}{% endif %}" role="tab" aria-selected="{% if mode == 'password' %}true{% else %}false{% endif %}">Password</a>
   </div>
   {% if mode != 'password' %}
     <form method="post">{% csrf_token %}<input type="hidden" name="mode" value="otp"><input type="hidden" name="next" value="{{ next }}">
-      <p class="small">We will send a 6-digit code to your email or mobile. New here? An account is created when you verify the code.</p>
+      <p class="small">We will send a 6-digit code to the email or mobile number on your account.</p>
       {% include "partials/field.html" with field=otp_form.identifier %}
       <button class="btn btn-primary btn-block">Send code</button>
     </form>
@@ -21,6 +22,6 @@
       <button class="btn btn-primary btn-block">Sign in</button>
     </form>
   {% endif %}
-  <p class="small" style="margin-top:1rem">No account? <a href="{% url 'accounts:register' %}">Create one</a>, or simply check out as a guest.</p>
+  <p class="small" style="margin-top:1rem">New here? <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a>.</p>
 </div></div>
 {% endblock %}

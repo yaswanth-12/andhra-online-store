@@ -9,7 +9,7 @@ from catalog.models import ProductAvailability, StockBatch
 from catalog.services import offers_for_variants, pin_info
 from orders.models import CartItem
 
-from .factories import make_world
+from .factories import make_world, shopper
 
 
 class ServiceabilityTests(TestCase):
@@ -108,7 +108,7 @@ class CartGateTests(TestCase):
         r = self.client.get("/cart/")
         self.assertContains(r, "Not deliverable")
         self.assertEqual(CartItem.objects.count(), 1, "flagged, not silently removed")
-        r = self.client.get("/checkout/")
+        r = shopper(self.client).get("/checkout/")
         self.assertRedirects(r, "/cart/")
 
     def test_changing_pin_updates_prices(self):

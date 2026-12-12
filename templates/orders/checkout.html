@@ -24,7 +24,6 @@
 
         <section class="card checkout-step" aria-labelledby="s1">
           <h2 id="s1"><span class="step-num">1</span> Contact</h2>
-          {% if not user.is_authenticated %}<p class="small">Checking out as a guest. <a href="{% url 'accounts:login' %}?next={% url 'orders:checkout' %}">Sign in</a> to use saved addresses.</p>{% endif %}
           <div class="grid-2">{% include "partials/field.html" with field=form.email %}{% include "partials/field.html" with field=form.phone %}</div>
         </section>
 
@@ -51,15 +50,24 @@
             <div class="mode-location-only">
               {% include "partials/location_picker.html" %}
               {% for e in form.latitude.errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
-              <p class="small muted mode-step">Now add the details the map cannot know, and check what we filled in.</p>
+              <p class="small muted mode-step">Now add what the map cannot know: who receives it, a mobile number and your house or flat number.</p>
             </div>
             {{ form.latitude }}{{ form.longitude }}
             <div class="grid-2">{% include "partials/field.html" with field=form.full_name %}{% include "partials/field.html" with field=form.ship_phone %}</div>
             {% include "partials/field.html" with field=form.line1 %}
-            {% include "partials/field.html" with field=form.line2 %}
             {% include "partials/field.html" with field=form.landmark %}
-            <div class="grid-2">{% include "partials/field.html" with field=form.city %}{% include "partials/field.html" with field=form.state %}</div>
-            {% include "partials/field.html" with field=form.pincode %}
+            <div class="map-summary mode-location-only" data-map-summary>
+              <span class="map-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg></span>
+              <div><span class="small muted">Area, city and PIN code from your pin</span><strong data-map-summary-text>Share your location or drop the pin to fill these in.</strong></div>
+              <button type="button" class="linklike small" data-map-edit>Edit</button>
+            </div>
+            {% with err=form.line2.errors|add:form.city.errors|add:form.state.errors|add:form.pincode.errors %}
+            <div class="map-filled{% if err %} editing{% endif %}" data-map-filled>
+              {% include "partials/field.html" with field=form.line2 %}
+              <div class="grid-2">{% include "partials/field.html" with field=form.city %}{% include "partials/field.html" with field=form.state %}</div>
+              {% include "partials/field.html" with field=form.pincode %}
+            </div>
+            {% endwith %}
             {% if form.save_address %}{% include "partials/field.html" with field=form.save_address %}{% endif %}
           </div>
           {% include "partials/field.html" with field=form.notes %}

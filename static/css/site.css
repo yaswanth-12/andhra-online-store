@@ -647,3 +647,21 @@ body { font-variant-numeric: lining-nums; }
 .staff-main table.simple td a strong { white-space: nowrap; }
 .staff-main table.simple td.nowrap, .staff-main .due { white-space: nowrap; }
 @media (min-width: 980px) and (max-width: 1199px) { .staff-shell { grid-template-columns: 200px 1fr; } .staff-nav a { font-size: .88rem; } }
+
+/* Checkout, map mode: area, city, state and PIN shown as one line until "Edit" */
+.map-summary { display: flex; align-items: center; gap: .75rem; padding: .75rem .9rem; margin: 0 0 1rem; border: 1.5px solid var(--line); border-radius: 12px; background: #FFFBF3; }
+.map-summary > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.map-summary strong { font-weight: 700; }
+.map-summary-icon { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--cream-deep); color: var(--maroon); }
+[data-address-mode="location"] .map-filled:not(.editing) { display: none; }
+/* Sign up: choose email or mobile */
+.signup-method { border: 0; padding: 0; margin: 0 0 1rem; }
+.signup-method legend { font-weight: 700; margin-bottom: .35rem; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; background: var(--cream-deep); padding: .3rem; border-radius: 12px; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; }
+.seg span { display: block; text-align: center; padding: .55rem .5rem; border-radius: 9px; font-weight: 700; color: var(--brown-muted); }
+.seg input:checked + span { background: var(--white); color: var(--maroon); box-shadow: 0 1px 4px rgba(59,42,30,.15); }
+.seg input:focus-visible + span { outline: 3px solid rgba(217,164,4,.6); }
+[data-signup="email"] .f-phone, [data-signup="phone"] .f-email { display: none; }
+.checkout-gate { margin-bottom: 1rem; }

@@ -20,7 +20,7 @@ from logistics import routing
 from orders import lifecycle
 from orders.models import Coupon, CustomerRequest, Order, OrderStatus, PaymentStatus
 
-from .factories import CHECKOUT, make_world
+from .factories import CHECKOUT, make_world, shopper
 from .test_backoffice import paid_order, staff
 
 
@@ -63,7 +63,7 @@ class PinCodeEffects(TestCase):
         cart = self.client.get("/cart/")
         self.assertContains(cart, "₹65")
         self.assertContains(self.client.get("/shop/"), "3 working days")
-        self.client.post("/checkout/", CHECKOUT)
+        shopper(self.client).post("/checkout/", CHECKOUT)
         o = Order.objects.latest("id")
         self.assertEqual(o.delivery_charge, Decimal("65"))
         # Lowering the threshold below the cart value makes delivery free.
@@ -85,14 +85,14 @@ class PinCodeEffects(TestCase):
         slot = DeliverySlot.objects.create(pincode=self.pin, label="10 AM to 1 PM", start_time=datetime.time(10),
                                            end_time=datetime.time(13), is_active=True)
         self.shop()
-        page = self.client.get("/checkout/")
+        page = shopper(self.client).get("/checkout/")
         self.assertContains(page, "10 AM to 1 PM")
-        self.client.post("/checkout/", dict(CHECKOUT, slot=slot.id))
+        shopper(self.client).post("/checkout/", dict(CHECKOUT, slot=slot.id))
         o = Order.objects.latest("id")
         self.assertEqual(o.delivery_slot_id, slot.id)
         # Switching slots off hides them at checkout.
         PinCode.objects.filter(pk=self.pin.pk).update(offers_slots=False)
-        self.assertNotContains(self.client.get("/checkout/"), "10 AM to 1 PM")
+        self.assertNotContains(shopper(self.client).get("/checkout/"), "10 AM to 1 PM")
 
     def test_inactive_blocks_everywhere_and_hides_from_map_and_routes(self):
         o = paid_order(self.client, self.w)
@@ -113,7 +113,7 @@ class PinCodeEffects(TestCase):
         self.client.post("/pincode/", {"pincode": self.pin.code})
         before = Order.objects.count()
         self.client.post("/cart/add/", {"variant": self.v.id, "quantity": 1})
-        self.client.post("/checkout/", CHECKOUT)
+        shopper(self.client).post("/checkout/", CHECKOUT)
         self.assertEqual(Order.objects.count(), before)
         self.assertContains(self.client.get(f"/p/{self.w['product'].slug}/"), "not available")
 
@@ -182,7 +182,7 @@ class ProductAndPriceEffects(TestCase):
         self.assertEqual(self.client.get(f"/p/{self.p.slug}/").status_code, 404)
         self.assertFalse(self.client.get("/cart/").context["totals"].all_deliverable)
         n = Order.objects.count()
-        self.client.post("/checkout/", CHECKOUT)
+        shopper(self.client).post("/checkout/", CHECKOUT)
         self.assertEqual(Order.objects.count(), n)
 
     def test_price_change_updates_cart_and_blocks_stale_payment(self):
@@ -270,9 +270,9 @@ class SettingsEffects(TestCase):
     def test_express_option_charge_and_priority(self):
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 1})
-        self.assertNotContains(self.client.get("/checkout/"), 'name="express"')
+        self.assertNotContains(shopper(self.client).get("/checkout/"), 'name="express"')
         settings_obj(express_enabled=True, express_charge=Decimal("49"))
-        self.assertContains(self.client.get("/checkout/"), 'name="express"')
+        self.assertContains(shopper(self.client).get("/checkout/"), 'name="express"')
         o = paid_order(self.client, self.w, express="on")
         self.assertTrue(o.is_express)
         self.assertEqual(o.express_charge, Decimal("49"))
@@ -558,7 +558,7 @@ class OrderListFilters(TestCase):
         w = make_world()
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": w["variant"].id, "quantity": 1})
-        self.client.post("/checkout/", CHECKOUT)
+        shopper(self.client).post("/checkout/", CHECKOUT)
         placed = Order.objects.get()
         self.client.force_login(staff("o@example.com", "Order Manager"))
         page = self.client.get("/staff/orders/")
@@ -611,7 +611,7 @@ class AddressAccuracy(TestCase):
         with mock.patch.dict(geo.PROVIDERS, {"nominatim": lambda o: result}):
             self.client.post("/pincode/", {"pincode": "500081"})
             self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 1})
-            self.client.post("/checkout/", CHECKOUT)
+            shopper(self.client).post("/checkout/", CHECKOUT)
         return Order.objects.latest("id")
 
     def test_good_address_is_not_flagged(self):
@@ -804,7 +804,7 @@ class CustomerMapPin(TestCase):
         self.assertEqual(far.geocode_status, "far")
         self.assertTrue(far.needs_review)
         before = Order.objects.count()
-        self.client.post("/checkout/", dict(CHECKOUT, address_mode="location", latitude="51.5", longitude="-0.1"))
+        shopper(self.client).post("/checkout/", dict(CHECKOUT, address_mode="location", latitude="51.5", longitude="-0.1"))
         self.assertEqual(Order.objects.count(), before)  # location chosen but no usable pin: asked again
 
     def test_saved_address_keeps_its_pin_for_the_next_order(self):
@@ -849,9 +849,12 @@ class CheckoutOffersMapPin(TestCase):
         w = make_world()
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": w["variant"].id, "quantity": 1})
-        page = self.client.get("/checkout/")
+        page = shopper(self.client).get("/checkout/")
         self.assertContains(page, "Use my current location")
         self.assertContains(page, 'name="latitude"')
+        # Map mode shows the found area, city, state and PIN as a summary; only the rest is typed.
+        self.assertContains(page, "data-map-summary")
+        self.assertContains(page, "data-map-filled")
 
 
 @override_settings(PAYMENT_GATEWAY="mock")
@@ -865,7 +868,7 @@ class CheckoutAddressChoice(TestCase):
     def test_both_options_are_offered(self):
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 1})
-        page = self.client.get("/checkout/")
+        page = shopper(self.client).get("/checkout/")
         self.assertContains(page, "Type my full address")
         self.assertContains(page, 'name="address_mode" value="location"')
 
@@ -876,7 +879,7 @@ class CheckoutAddressChoice(TestCase):
     def test_location_choice_needs_a_pin(self):
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 1})
-        r = self.client.post("/checkout/", dict(CHECKOUT, address_mode="location"))
+        r = shopper(self.client).post("/checkout/", dict(CHECKOUT, address_mode="location"))
         self.assertContains(r, "Share your location or drop the pin")
         self.assertFalse(Order.objects.exists())
 

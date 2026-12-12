@@ -35,3 +35,19 @@ CHECKOUT = {
     "line1": "Flat 1", "city": "Hyderabad", "state": "Telangana", "pincode": "500081",
     "payment_method": "upi", "accept_terms": "on",
 }
+
+
+def shopper(client, email="guest@example.com", phone=None):
+    """Sign the test client in as a customer (orders need an account), keeping its session cart."""
+    from django.contrib.auth import get_user_model
+    from orders.cart import merge_session_cart
+
+    if "_auth_user_id" in client.session:
+        return client
+    cart_id = client.session.get("cart_id")
+    User = get_user_model()
+    user = User.objects.filter(email=email).first() or User.objects.create_user(
+        email=email, phone=phone, full_name="Guest")
+    client.force_login(user)
+    merge_session_cart(cart_id, user)
+    return client

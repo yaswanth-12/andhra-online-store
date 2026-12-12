@@ -78,7 +78,8 @@
       </div>
       <div class="checkout-cta" id="checkout-cta">
         {% if totals.all_deliverable and pinfo.is_active %}
-          <a class="btn btn-primary btn-block btn-lg" href="{% url 'orders:checkout' %}">Proceed to checkout <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="btn btn-primary btn-block btn-lg" href="{% url 'orders:checkout' %}">{% if user.is_authenticated %}Proceed to checkout{% else %}Sign in to check out{% endif %} <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          {% if not user.is_authenticated %}<p class="small muted" style="margin:.5rem 0 0;text-align:center">New here? You can create an account in a minute. Your cart stays as it is.</p>{% endif %}
         {% else %}
           <button class="btn btn-block btn-lg" disabled aria-disabled="true">Proceed to checkout</button>
           <p class="small muted" style="margin-top:.5rem">{% if not pinfo.is_active %}Set a PIN code where we deliver to check out.{% else %}Fix the flagged items to check out.{% endif %}</p>

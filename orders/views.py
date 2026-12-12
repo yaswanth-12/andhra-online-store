@@ -202,6 +202,11 @@ def checkout(request):
     if not cart or not cart.items.exists():
         messages.info(request, "Your cart is empty.")
         return redirect("orders:cart")
+    if not request.user.is_authenticated:
+        # Orders need an account. The cart stays in the session (and a browser copy) and joins the
+        # account cart when the customer signs in or signs up, then they come straight back here.
+        messages.info(request, "Sign in or create an account to place your order. Your cart is saved.")
+        return redirect(f"{reverse('accounts:login')}?next={reverse('orders:checkout')}")
     if not selected.is_active:
         messages.error(request, "Choose a PIN code where we deliver before checking out.")
         return redirect("orders:cart")

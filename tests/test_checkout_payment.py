@@ -11,7 +11,7 @@ from locations.models import PinCode
 from orders import payments, services
 from orders.models import Order, OrderStatus, PaymentAttempt, PaymentStatus
 
-from .factories import CHECKOUT, make_world
+from .factories import CHECKOUT, make_world, shopper
 
 
 @override_settings(PAYMENT_GATEWAY="mock")
@@ -24,7 +24,7 @@ class CheckoutTests(TestCase):
 
     def checkout(self, **overrides):
         data = dict(CHECKOUT, **overrides)
-        return self.client.post("/checkout/", data)
+        return shopper(self.client).post("/checkout/", data)
 
     def test_creates_pending_order_and_redirects_to_gateway(self):
         r = self.checkout()
@@ -54,7 +54,7 @@ class CheckoutTests(TestCase):
 
     def test_serviceability_recheck_blocks_checkout(self):
         PinCode.objects.filter(code="500081").update(status="inactive")
-        r = self.client.post("/checkout/", CHECKOUT)
+        r = shopper(self.client).post("/checkout/", CHECKOUT)
         self.assertEqual(r.status_code, 302)
         self.assertFalse(Order.objects.exists())
 
@@ -80,7 +80,7 @@ class WebhookTests(TestCase):
         self.w = make_world()
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 1})
-        self.client.post("/checkout/", CHECKOUT)
+        shopper(self.client).post("/checkout/", CHECKOUT)
         self.order = Order.objects.get()
         self.attempt = self.order.payments.get()
 
@@ -151,7 +151,7 @@ class StockOnceTests(TestCase):
         self.w = make_world()
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 3})
-        self.client.post("/checkout/", CHECKOUT)
+        shopper(self.client).post("/checkout/", CHECKOUT)
         self.order = Order.objects.get()
 
     def stock(self):

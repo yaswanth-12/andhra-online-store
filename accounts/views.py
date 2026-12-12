@@ -48,8 +48,13 @@ def login_view(request):
         mode = request.POST.get("mode", "otp")
         if mode == "otp":
             otp_form = IdentifierForm(request.POST, prefix="otp")
-            if otp_form.is_valid() and _send_otp(request, otp_form.cleaned_data["identifier"], "login"):
-                return redirect("accounts:verify")
+            if otp_form.is_valid():
+                ident = otp_form.cleaned_data["identifier"]
+                exists = User.objects.filter(email__iexact=ident).exists() if "@" in ident else User.objects.filter(phone=ident).exists()
+                if not exists:
+                    otp_form.add_error("identifier", "We could not find an account with that. Check it, or create an account below.")
+                elif _send_otp(request, ident, "login"):
+                    return redirect("accounts:verify")
         else:
             pw_form = PasswordLoginForm(request.POST, prefix="pw")
             if pw_form.is_valid():
@@ -63,19 +68,19 @@ def login_view(request):
 
 def register_view(request):
     if request.user.is_authenticated:
-        return redirect("accounts:dashboard")
+        return redirect(safe_next(request, "accounts:dashboard"))
     form = RegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        d = form.cleaned_data
-        extra = {"full_name": d["full_name"], "email": d["email"], "phone": d["phone"]}
-        if d.get("password"):
-            from django.contrib.auth.hashers import make_password
+        from django.contrib.auth.hashers import make_password
 
-            extra["password_hash"] = make_password(d["password"])
-        if _send_otp(request, d["email"], "register", extra):
-            messages.info(request, f"We sent a code to {d['email']} to confirm your email.")
+        d = form.cleaned_data
+        extra = {"full_name": d["full_name"], "email": d["email"], "phone": d["phone"],
+                 "password_hash": make_password(d["password"])}
+        if _send_otp(request, d["identifier"], "register", extra):
+            where = "email" if d["email"] else "mobile number"
+            messages.info(request, f"We sent a code to your {where} {d['identifier']} to confirm it.")
             return redirect("accounts:verify")
-    return render(request, "accounts/register.html", {"form": form})
+    return render(request, "accounts/register.html", {"form": form, "next": safe_next(request, "")})
 
 
 def verify_view(request):
@@ -108,19 +113,21 @@ def _user_for(pending):
     target = pending["target"]
     if pending["purpose"] == "register":
         x = pending["extra"]
-        if User.objects.filter(email__iexact=x["email"]).exists():
-            user = User.objects.get(email__iexact=x["email"])
+        existing = (User.objects.filter(email__iexact=x["email"]).first() if x.get("email")
+                    else User.objects.filter(phone=x.get("phone")).first())
+        if existing:
+            user = existing
         else:
-            user = User.objects.create_user(email=x["email"], phone=None if User.objects.filter(phone=x["phone"]).exists() else x["phone"], full_name=x["full_name"])
+            user = User.objects.create_user(email=x.get("email"), phone=x.get("phone"), full_name=x["full_name"])
             if x.get("password_hash"):
                 user.password = x["password_hash"]
                 user.save(update_fields=["password"])
         return user if user.is_active else None
     if pending["channel"] == OTPCode.EMAIL:
-        user = User.objects.filter(email__iexact=target).first() or User.objects.create_user(email=target)
+        user = User.objects.filter(email__iexact=target).first()
     else:
-        user = User.objects.filter(phone=target).first() or User.objects.create_user(phone=target)
-    return user if user.is_active else None
+        user = User.objects.filter(phone=target).first()
+    return user if user and user.is_active else None
 
 
 @require_POST

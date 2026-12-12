@@ -46,25 +46,77 @@ class OTPTests(TestCase):
     def setUp(self):
         make_world()
 
-    def test_email_otp_creates_account_and_merges_cart_and_pin(self):
+    SIGNUP = {"full_name": "Lakshmi", "method": "email", "email": "new@example.com", "phone": "",
+              "password": "S3cure-pass-99"}
+
+    def test_email_signup_creates_account_and_merges_cart_and_pin(self):
         from catalog.models import Variant
         self.client.post("/pincode/", {"pincode": "500081"})
         self.client.post("/cart/add/", {"variant": Variant.objects.get().id})
-        self.client.post("/account/login/", {"mode": "otp", "otp-identifier": "new@example.com"})
+        self.client.post("/account/register/", self.SIGNUP)
+        self.assertEqual(mail.outbox[-1].to, ["new@example.com"])
         code = mail.outbox[-1].body.split()[0]
         r = self.client.post("/account/login/verify/", {"code": code})
         self.assertEqual(r.status_code, 302)
         u = User.objects.get(email="new@example.com")
+        self.assertEqual(u.full_name, "Lakshmi")
+        self.assertIsNone(u.phone)
+        self.assertTrue(u.check_password("S3cure-pass-99"))
         self.assertEqual(u.preferred_pincode, "500081")
         self.assertEqual(CartItem.objects.get().cart.user, u)
 
+    def test_phone_signup_sends_the_code_by_sms_not_email(self):
+        from unittest import mock
+        with mock.patch("accounts.views.send_sms") as sms:
+            self.client.post("/account/register/", dict(self.SIGNUP, method="phone", email="", phone="98765 43210"))
+        self.assertEqual(len(mail.outbox), 0)
+        target, text = sms.call_args[0]
+        self.assertEqual(target, "9876543210")
+        self.client.post("/account/login/verify/", {"code": text.split()[0]})
+        u = User.objects.get(phone="9876543210")
+        self.assertEqual((u.full_name, u.email), ("Lakshmi", None))
+        self.assertTrue(u.check_password("S3cure-pass-99"))
+
+    def test_signup_needs_name_password_and_the_chosen_identifier(self):
+        for bad in ({"full_name": ""}, {"password": ""}, {"email": ""}, {"method": "phone", "phone": ""}):
+            r = self.client.post("/account/register/", dict(self.SIGNUP, **bad))
+            self.assertEqual(r.status_code, 200, bad)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertFalse(User.objects.exists())
+
+    def test_signup_rejects_an_identifier_already_in_use(self):
+        User.objects.create_user(email="new@example.com")
+        r = self.client.post("/account/register/", self.SIGNUP)
+        self.assertContains(r, "already exists")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_code_sign_in_does_not_create_accounts(self):
+        r = self.client.post("/account/login/", {"mode": "otp", "otp-identifier": "nobody@example.com"})
+        self.assertContains(r, "could not find an account")
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_wrong_code_and_attempt_limit(self):
-        self.client.post("/account/login/", {"mode": "otp", "otp-identifier": "x@example.com"})
+        self.client.post("/account/register/", dict(self.SIGNUP, email="x@example.com"))
         for _ in range(OTPCode.MAX_ATTEMPTS):
             self.client.post("/account/login/verify/", {"code": "000000"})
         code = mail.outbox[-1].body.split()[0]
         self.client.post("/account/login/verify/", {"code": code})
         self.assertFalse(User.objects.filter(email="x@example.com").exists())
+
+    def test_guest_checkout_goes_to_sign_in_and_comes_back_with_the_cart(self):
+        from catalog.models import Variant
+        self.client.post("/pincode/", {"pincode": "500081"})
+        self.client.post("/cart/add/", {"variant": Variant.objects.get().id, "quantity": 2})
+        r = self.client.get("/checkout/")
+        self.assertRedirects(r, "/account/login/?next=/checkout/", fetch_redirect_response=False)
+        self.assertContains(self.client.get(r.url), "Your cart is saved")
+        self.client.post("/account/register/?next=/checkout/", dict(self.SIGNUP, next="/checkout/"))
+        code = mail.outbox[-1].body.split()[0]
+        r = self.client.post("/account/login/verify/", {"code": code})
+        self.assertRedirects(r, "/checkout/", fetch_redirect_response=False)
+        item = CartItem.objects.get()
+        self.assertEqual((item.cart.user.email, item.quantity), ("new@example.com", 2))
+        self.assertEqual(self.client.get("/checkout/").status_code, 200)
 
     def test_password_login_by_phone(self):
         User.objects.create_user(phone="9876543210", password="S3cure-pass-99")

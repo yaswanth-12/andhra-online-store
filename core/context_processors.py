@@ -15,6 +15,8 @@ def store(request):
         "pinfo": pinfo,
         "cart_count": cart_count(request),
         "cart_lines": cart_lines(request),
+        # Lets the browser copy of a signed-out cart tell "emptied on purpose" from "session lost".
+        "session_cart_id": request.session.get("cart_id") or 0,
         "nav_categories": Category.objects.all(),
         # Ask for a PIN only on shopping pages, not on sign-in, order, payment or staff pages.
         "show_pin_prompt": not pinfo.is_set and not request.session.get("pin_prompt_dismissed")

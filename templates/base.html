@@ -111,6 +111,8 @@
 </dialog>
 <script src="{% static 'js/site.js' %}" defer></script>
 <script src="{% static 'js/cart-live.js' %}" defer></script>
+<script id="cart-state" type="application/json">{"auth": {{ user.is_authenticated|yesno:"true,false" }}, "pin": "{% if pinfo.is_set %}{{ pinfo.code }}{% endif %}", "cart": {% if user.is_authenticated %}0{% else %}{{ session_cart_id }}{% endif %}, "count": {{ cart_count|default:0 }}, "lines": [{% for vid, l in cart_lines.items %}[{{ vid }}, {{ l.qty }}]{% if not forloop.last %}, {% endif %}{% endfor %}]}</script>
+<script src="{% static 'js/cart-backup.js' %}" defer></script>
 <script src="{% static 'js/search-suggest.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
