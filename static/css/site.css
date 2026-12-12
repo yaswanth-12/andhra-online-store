@@ -272,7 +272,8 @@ dialog.pin-dialog::backdrop { background: rgba(43, 23, 15, .55); }
 .variant-options label.nd { border-style: dashed; background: #F7F2EA; color: #6E6259; }
 .variant-options input { position: absolute; opacity: 0; pointer-events: none; }
 .variant-options label:has(input:focus-visible) { outline: 3px solid var(--gold); }
-.buy-row { display: grid; grid-template-columns: 110px 1fr 1fr; gap: .5rem; }
+.buy-row { display: grid; grid-template-columns: minmax(72px, 96px) 1fr 1fr; gap: .5rem; }
+.buy-row .btn { white-space: nowrap; padding-inline: .8rem; }
 .buy-row select { height: 100%; }
 @media (max-width: 480px) { .buy-row { grid-template-columns: 1fr 1fr; } .buy-row .qty { grid-column: 1 / -1; } }
 .buy-row .cart-slot { display: none; }
