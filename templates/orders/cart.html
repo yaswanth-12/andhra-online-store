@@ -1,56 +1,100 @@
-{% extends "base.html" %}{% load store %}
+{% extends "base.html" %}{% load store static %}
 {% block title %}Your cart · {{ site.store_name }}{% endblock %}
 {% block content %}
-<div class="container">
-  <h1>Your cart</h1>
+<div class="container cart-page">
+  <div class="cart-head">
+    <h1>Your cart{% if totals.lines %} <span class="cart-head-count">{{ totals.item_count }} item{{ totals.item_count|pluralize }}</span>{% endif %}</h1>
+    {% if totals.lines %}<a class="cart-continue" href="{% url 'catalog:list' %}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Continue shopping</a>{% endif %}
+  </div>
   {% if not totals.lines %}
-    <div class="card"><p>Your cart is empty.</p><a class="btn btn-primary" href="{% url 'catalog:list' %}">Start shopping</a></div>
+    <div class="card cart-empty">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="56" height="56"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/></svg>
+      <h2>Your cart is empty</h2>
+      <p class="muted">Pickles, snacks and podis made the Andhra way are waiting for you.</p>
+      <a class="btn btn-primary" href="{% url 'catalog:list' %}">Start shopping</a>
+    </div>
   {% else %}
   {% include "partials/serviceability.html" %}
   {% if totals.problem_lines %}
     <div class="alert alert-error" role="alert"><div><strong>{{ totals.problem_lines|length }} item{{ totals.problem_lines|length|pluralize }} can't be delivered as they are.</strong> Remove them, change the quantity, or <button class="linklike" type="button" data-open-pin>change your PIN code</button> to continue.</div></div>
   {% endif %}
   <div class="cart-layout">
-    <section class="card" aria-label="Items in your cart">
-      {% for l in totals.lines %}
-      <div class="cart-line{% if not l.deliverable %} flagged{% endif %}">
-        {% with img=l.variant.product.primary_image %}<img src="{{ img.src }}" alt="" width="84" height="84">{% endwith %}
-        <div>
-          <div class="spread"><a href="{{ l.variant.product.get_absolute_url }}"><strong>{{ l.variant.product.name }}</strong></a><strong>{{ l.line_total|inr }}</strong></div>
-          <div class="small muted">{{ l.variant.label }} · {{ l.unit_price|inr }} each{% if l.free_quantity %} · <span class="save">{{ l.free_quantity }} free</span>{% endif %}</div>
-          {% if not l.deliverable %}<p class="small" style="margin:.35rem 0 0"><span class="badge badge-nd">Not deliverable</span> {{ l.problem }}</p>{% endif %}
-          <div class="controls">
-            <form method="post" action="{% url 'orders:cart_update' l.item_id %}" class="row">{% csrf_token %}
-              <label for="q{{ l.item_id }}" class="visually-hidden">Quantity for {{ l.variant.product.name }}</label>
-              <select id="q{{ l.item_id }}" name="quantity" data-autosubmit>{% for n in "x"|rjust:max_qty|make_list %}<option {% if forloop.counter == l.quantity %}selected{% endif %}>{{ forloop.counter }}</option>{% endfor %}</select>
-              <noscript><button class="btn btn-sm btn-secondary">Update</button></noscript>
-            </form>
-            <form method="post" action="{% url 'orders:cart_remove' l.item_id %}">{% csrf_token %}<button class="linklike small" type="submit">Remove</button></form>
-          </div>
-        </div>
+    <section class="card cart-items" aria-label="Items in your cart">
+      {% if free_progress %}
+      <div class="free-bar{% if not free_progress.gap %} done{% endif %}">
+        <p>{% if free_progress.gap %}Add <strong>{{ free_progress.gap|inr }}</strong> more to get <strong>free delivery</strong>.{% else %}<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> You get <strong>free delivery</strong> on this order.{% endif %}</p>
+        <div class="free-track" role="progressbar" aria-label="Progress to free delivery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ free_progress.percent }}"><span style="width:{{ free_progress.percent }}%"></span></div>
       </div>
+      {% endif %}
+      <ul class="cart-lines">
+      {% for l in totals.lines %}
+      <li class="cart-line{% if not l.deliverable %} flagged{% endif %}">
+        {% with p=l.variant.product %}
+        <a class="cart-thumb" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true">{% with img=p.primary_image %}<img src="{{ img.src }}" alt="" width="96" height="96">{% endwith %}</a>
+        <div class="cart-info">
+          <a class="cart-name" href="{{ p.get_absolute_url }}">{{ p.name }}</a>
+          <div class="cart-meta"><span class="chip">{{ l.variant.label }}</span> {{ l.unit_price|inr }} each</div>
+          {% if l.free_quantity %}<div class="cart-offer"><span class="save">{{ l.free_quantity }} free</span> with this offer</div>{% endif %}
+          {% if l.discount and not l.free_quantity %}<div class="cart-offer"><span class="save">You save {{ l.discount|inr }}</span></div>{% endif %}
+          {% if not l.deliverable %}<p class="cart-problem"><span class="badge badge-nd">Not deliverable</span> {{ l.problem }}</p>{% endif %}
+        </div>
+        <div class="cart-actions">
+          <form method="post" action="{% url 'orders:cart_update' l.item_id %}" class="stepper" aria-label="Quantity for {{ p.name }}">{% csrf_token %}
+            <button type="submit" name="quantity" value="{{ l.quantity|add:'-1' }}" aria-label="Decrease quantity of {{ p.name }}" {% if l.quantity <= 1 %}disabled{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+            <output aria-live="polite" aria-label="Quantity">{{ l.quantity }}</output>
+            <button type="submit" name="quantity" value="{{ l.quantity|add:'1' }}" aria-label="Increase quantity of {{ p.name }}" {% if l.quantity >= l.max_qty %}disabled title="Maximum for this item"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+          </form>
+          <form method="post" action="{% url 'orders:cart_remove' l.item_id %}">{% csrf_token %}
+            <button class="cart-remove" type="submit" aria-label="Remove {{ p.name }} from cart"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Remove</span></button>
+          </form>
+        </div>
+        <div class="cart-price">
+          <strong>{{ l.line_total|inr }}</strong>
+          {% if l.quantity > 1 %}<span class="small muted">{{ l.quantity }} × {{ l.unit_price|inr }}</span>{% endif %}
+        </div>
+        {% endwith %}
+      </li>
       {% endfor %}
+      </ul>
     </section>
     <aside class="card summary" aria-labelledby="sum-h">
       <h2 id="sum-h">Order summary</h2>
-      {% include "partials/summary.html" %}
-      {% if totals.coupon_error %}<p class="error small" role="alert">{{ totals.coupon_error }}</p>{% endif %}
-      {% if cart.coupon %}
-        <form method="post" action="{% url 'orders:cart_coupon' %}" class="coupon-form">{% csrf_token %}<span class="badge badge-green">{{ cart.coupon.code }}</span><button class="linklike small" name="remove" value="1">Remove coupon</button></form>
-      {% else %}
-        <form method="post" action="{% url 'orders:cart_coupon' %}" class="coupon-form">{% csrf_token %}<label for="coupon" class="visually-hidden">Coupon code</label><input id="coupon" type="text" name="code" placeholder="Coupon code" required><button class="btn btn-secondary btn-sm">Apply</button></form>
-      {% endif %}
-      <div style="margin-top:1.25rem">
-        {% if totals.all_deliverable and pinfo.is_active %}
-          <a class="btn btn-primary btn-block" href="{% url 'orders:checkout' %}">Proceed to checkout</a>
+      {% include "partials/summary.html" with hide_gap=1 %}
+      <div class="coupon-box">
+        {% if cart.coupon %}
+          <form method="post" action="{% url 'orders:cart_coupon' %}" class="coupon-applied">{% csrf_token %}
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></svg>
+            <div><strong>{{ cart.coupon.code }}</strong> applied{% if totals.discount_total %}<span class="small"> · you save {{ totals.discount_total|inr }}</span>{% endif %}</div>
+            <button class="coupon-x" name="remove" value="1" aria-label="Remove coupon {{ cart.coupon.code }}">&times;</button>
+          </form>
         {% else %}
-          <button class="btn btn-block" disabled aria-disabled="true">Proceed to checkout</button>
+          <form method="post" action="{% url 'orders:cart_coupon' %}" class="coupon-form">{% csrf_token %}
+            <label for="coupon" class="visually-hidden">Coupon code</label>
+            <input id="coupon" type="text" name="code" placeholder="Have a coupon code?" autocomplete="off" required>
+            <button class="btn btn-primary">Apply</button>
+          </form>
+        {% endif %}
+        {% if totals.coupon_error %}<p class="error small" role="alert">{{ totals.coupon_error }}</p>{% endif %}
+      </div>
+      <div class="checkout-cta" id="checkout-cta">
+        {% if totals.all_deliverable and pinfo.is_active %}
+          <a class="btn btn-primary btn-block btn-lg" href="{% url 'orders:checkout' %}">Proceed to checkout <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        {% else %}
+          <button class="btn btn-block btn-lg" disabled aria-disabled="true">Proceed to checkout</button>
           <p class="small muted" style="margin-top:.5rem">{% if not pinfo.is_active %}Set a PIN code where we deliver to check out.{% else %}Fix the flagged items to check out.{% endif %}</p>
         {% endif %}
       </div>
-      <p class="secure-note">&#128274; Prices and availability are checked again before payment.</p>
+      <p class="secure-note"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>Secure online payment. Prices and stock are checked again before you pay.</p>
+      <p class="pay-methods">UPI · Cards · Net banking · Wallets</p>
     </aside>
   </div>
+  {% if totals.all_deliverable and pinfo.is_active %}
+  <div class="cart-sticky" id="cart-sticky" aria-hidden="true">
+    <div><span class="small muted">Total</span><strong>{{ totals.grand_total|inr }}</strong></div>
+    <a class="btn btn-primary" href="{% url 'orders:checkout' %}" tabindex="-1">Checkout</a>
+  </div>
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/cart.js' %}" defer></script>{% endblock %}

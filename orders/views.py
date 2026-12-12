@@ -36,7 +36,22 @@ def cart_view(request):
     pinfo = current_pin(request)
     cart = get_cart(request)
     totals = compute_cart(cart, pinfo, user=request.user)
-    return render(request, "orders/cart.html", {"cart": cart, "totals": totals, "max_qty": MAX_QTY_PER_LINE})
+    for line in totals.lines:
+        # The + button stops at whichever comes first: the per-line limit or the stock we hold.
+        stock = getattr(line.offer, "stock", None) if line.offer else None
+        line.max_qty = max(1, min(MAX_QTY_PER_LINE, stock)) if stock else MAX_QTY_PER_LINE
+    free_progress = None
+    threshold = getattr(getattr(pinfo, "pin", None), "free_delivery_threshold", None)
+    if totals.lines and threshold and getattr(pinfo.pin, "delivery_charge", 0):
+        spent = totals.subtotal - totals.discount_total
+        free_progress = {
+            "threshold": threshold,
+            "gap": max(threshold - spent, 0),
+            "percent": max(0, min(100, int(spent * 100 / threshold))),
+        }
+    return render(request, "orders/cart.html", {
+        "cart": cart, "totals": totals, "max_qty": MAX_QTY_PER_LINE, "free_progress": free_progress,
+    })
 
 
 def _qty(value, default=1):

@@ -7,4 +7,4 @@
   <dt>GST {% if totals.prices_include_gst %}(included){% endif %}</dt><dd>{{ totals.gst_total|inr }}</dd>
   <dt class="total">Total</dt><dd class="total">{{ totals.grand_total|inr }}</dd>
 </dl>
-{% if totals.free_delivery_gap and totals.free_delivery_gap > 0 %}<p class="small" style="margin:.75rem 0 0">Add {{ totals.free_delivery_gap|inr }} more for free delivery.</p>{% endif %}
+{% if not hide_gap and totals.free_delivery_gap and totals.free_delivery_gap > 0 %}<p class="small" style="margin:.75rem 0 0">Add {{ totals.free_delivery_gap|inr }} more for free delivery.</p>{% endif %}
