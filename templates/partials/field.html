@@ -2,7 +2,7 @@
   {% if field.field.widget.input_type == "checkbox" %}
     <label class="check">{{ field }} <span>{{ field.label }}</span></label>
   {% else %}
-    <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required and not field.field.widget.attrs|get_item:"aria-required" %} <span class="muted small">(optional)</span>{% endif %}</label>
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required and not field.field.widget.attrs|get_item:"aria-required" %} <span class="muted small">(optional)</span>{% endif %}{% if field.field.widget.attrs|get_item:"data-show-required" %} <span class="req small">(required)</span>{% endif %}</label>
     {{ field }}
   {% endif %}
   {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}

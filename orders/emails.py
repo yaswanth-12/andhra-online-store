@@ -18,6 +18,8 @@ SUBJECTS = {
 
 
 def send_order_email(order, kind):
+    if not order.email:  # an account made with a mobile number may not have given an email
+        return False
     ctx = {
         "order": order,
         "kind": kind,

@@ -318,11 +318,29 @@ def checkout(request):
 
     if user and data.get("save_address") and (data.get("saved_address") or "new") == "new":
         Address.objects.create(user=user, is_default=not user.addresses.exists(), **address)
+    if user:
+        _save_contact(user, data)
     if user and not user.full_name and address.get("full_name"):
         user.full_name = address["full_name"]
         user.save(update_fields=["full_name"])
     request.session["last_order"] = order.number
     return _go_to_gateway(request, order)
+
+
+def _save_contact(user, data):
+    """Keep what the customer typed at checkout on their account when the account lacked it
+    (and nobody else already uses it), so they are not asked again next time."""
+    from accounts.models import User
+
+    fields = []
+    if not user.phone and data.get("phone") and not User.objects.filter(phone=data["phone"]).exclude(pk=user.pk).exists():
+        user.phone = data["phone"]
+        fields.append("phone")
+    if not user.email and data.get("email") and not User.objects.filter(email__iexact=data["email"]).exclude(pk=user.pk).exists():
+        user.email = data["email"]
+        fields.append("email")
+    if fields:
+        user.save(update_fields=fields)
 
 
 def _resume_order(request, order):

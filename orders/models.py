@@ -120,7 +120,7 @@ class Order(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders")
 
     # Contact (guest details or account details at time of order)
-    email = models.EmailField()
+    email = models.EmailField(blank=True)
     phone = models.CharField(max_length=10, validators=[phone_validator])
 
     # Delivery address snapshot

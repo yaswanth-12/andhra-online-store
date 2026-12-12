@@ -10,8 +10,11 @@ STATES = [("Telangana", "Telangana"), ("Andhra Pradesh", "Andhra Pradesh")]
 
 
 class CheckoutForm(forms.Form):
-    email = forms.EmailField(widget=forms.EmailInput(attrs={"autocomplete": "email"}))
-    phone = forms.CharField(label="Mobile number", max_length=13, widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}))
+    # Which of these is required depends on the account (see __init__): an account made with an email
+    # must give a mobile number; an account made with a mobile number may leave email blank.
+    email = forms.EmailField(required=False, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+    phone = forms.CharField(label="Mobile number", max_length=13, required=False,
+                            widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}))
 
     saved_address = forms.ChoiceField(required=False, widget=forms.RadioSelect)
     full_name = forms.CharField(label="Recipient name", max_length=150, required=False, widget=forms.TextInput(attrs={"autocomplete": "name"}))
@@ -47,13 +50,35 @@ class CheckoutForm(forms.Form):
             del self.fields["save_address"]
         for f in ("full_name", "ship_phone", "line1", "city", "state", "pincode"):
             self.fields[f].widget.attrs["aria-required"] = "true"
+        has_email = bool(user and user.is_authenticated and user.email)
+        # A mobile number is always needed for delivery. Email is needed only when the account already has one.
+        self.fields["phone"].required = True
+        self.fields["email"].required = has_email
+        self.fields["phone"].error_messages["required"] = "Enter your mobile number. We need it to reach you about your delivery."
+        self.fields["email"].error_messages["required"] = "Enter your email address."
+        for name in ("email", "phone"):
+            f = self.fields[name]
+            f.widget.attrs["data-show-required"] = "1" if f.required else ""
+        if has_email and not (user.phone):
+            self.fields["phone"].help_text = "Needed so the delivery team can reach you. We will save it to your account."
+        elif not has_email:
+            self.fields["email"].help_text = "For order updates and your invoice. We will save it to your account."
         if slots is not None:
             self.fields["slot"].queryset = slots
 
     def clean_phone(self):
-        p = normalize_phone(self.cleaned_data["phone"])
+        raw = (self.cleaned_data.get("phone") or "").strip()
+        if not raw:
+            raise forms.ValidationError("Enter your mobile number. We need it to reach you about your delivery.")
+        p = normalize_phone(raw)
         phone_validator(p)
         return p
+
+    def clean_email(self):
+        e = (self.cleaned_data.get("email") or "").strip().lower()
+        if not e and self.fields["email"].required:
+            raise forms.ValidationError("Enter your email address.")
+        return e
 
     def clean(self):
         data = super().clean()
