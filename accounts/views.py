@@ -134,7 +134,7 @@ def _user_for(pending):
 def logout_view(request):
     logout(request)
     messages.info(request, "You are signed out.")
-    return redirect("core:home")
+    return redirect(safe_next(request, "core:home"))
 
 
 @login_required

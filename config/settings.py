@@ -164,6 +164,9 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    # Django's own messages go to the console once (by default they also reach the root logger,
+    # which printed every warning twice).
+    "loggers": {"django": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO"), "propagate": False}},
 }
 
 # Widget templates can be overridden from the project templates folder (used for the password field in Staff and roles).

@@ -1,1 +1,21 @@
-{% extends "base.html" %}{% block content %}<div class="narrow card"><h1>Not allowed</h1><p>Your account does not have access to this page.</p><a class="btn btn-primary" href="/staff/">Back office home</a></div>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Not allowed · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="narrow" style="max-width:520px"><div class="card">
+  {% if user.is_authenticated and not user.is_staff %}
+    <h1>This page is for staff</h1>
+    <p>You are signed in as a customer{% if user.full_name %} ({{ user.full_name }}){% endif %}. The back office is only for the store team.</p>
+    <div class="btn-row" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem">
+      <a class="btn btn-primary" href="{% url 'core:home' %}">Continue shopping</a>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'accounts:login' %}?mode=password&next={{ denied_path|default:'/staff/'|urlencode }}">
+        <button class="btn btn-secondary">Sign out and use a staff account</button>
+      </form>
+    </div>
+  {% else %}
+    <h1>Not allowed</h1>
+    <p>Your role does not include this page. Ask an admin if you need access.</p>
+    <a class="btn btn-primary" href="/staff/">Back office home</a>
+  {% endif %}
+</div></div>
+{% endblock %}

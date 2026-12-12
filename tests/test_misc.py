@@ -160,3 +160,20 @@ class WorkdayTests(TestCase):
         self.assertEqual(workdays.clock_start_day(sun), datetime.date(2027, 3, 9))
         sat = datetime.datetime(2027, 3, 6, 10, 0, tzinfo=tz)
         self.assertEqual(workdays.due_date(sat, 2), datetime.date(2027, 3, 10))
+
+
+class StaffPagesForCustomers(TestCase):
+    def test_customer_gets_a_friendly_staff_only_page_and_can_switch(self):
+        self.client.force_login(User.objects.create_user(email="c@example.com", full_name="Cust"))
+        with self.assertLogs("django.request", "WARNING") as logs:
+            r = self.client.get("/staff/orders/")
+        self.assertEqual(r.status_code, 403)
+        self.assertContains(r, "This page is for staff", status_code=403)
+        self.assertTrue(all("Traceback" not in m for m in logs.output))
+        r = self.client.post("/account/logout/", {"next": "/account/login/?mode=password&next=/staff/orders/"})
+        self.assertRedirects(r, "/account/login/?mode=password&next=/staff/orders/", fetch_redirect_response=False)
+
+    def test_signed_out_visitor_goes_to_sign_in(self):
+        r = self.client.get("/staff/")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/account/login/", r.url)
