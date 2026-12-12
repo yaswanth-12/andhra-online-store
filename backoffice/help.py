@@ -221,6 +221,9 @@ HELP = {
         "items": [
             ("Name, descriptions and ingredients", "Shown on the product page. Allergens and shelf life are shown as their own lines."),
             ("Spice level and dietary tags", "Used by the storefront filters, such as Vegan or Mild."),
+            ("Other names and spellings", "Extra words customers may search for: other spellings (putharekulu), English or Telugu "
+                                          "names (paper sweet, bellam). Search already forgives small typos; add words here for "
+                                          "names that look different."),
             ("Perishable", "Perishable products get higher delivery priority. Unknown follows the category's setting."),
             ("Available everywhere", "On: sells in every Active PIN code unless switched off on the Availability page. "
                                      "Off: sells only where switched on."),

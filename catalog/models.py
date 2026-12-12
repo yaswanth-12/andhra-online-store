@@ -62,6 +62,10 @@ class Product(models.Model):
     name = models.CharField(max_length=150)
     slug = models.SlugField(max_length=160, unique=True)
     short_description = models.CharField(max_length=255, blank=True)
+    search_terms = models.CharField(
+        "Other names and spellings", max_length=300, blank=True,
+        help_text="Comma-separated words customers might search for, such as other spellings, English or Telugu names. "
+        "For example: putharekulu, paper sweet.")
     description = models.TextField(blank=True)
     ingredients = models.TextField(blank=True)
     allergens = models.CharField(max_length=255, blank=True, help_text="For example: peanuts, sesame, gluten.")

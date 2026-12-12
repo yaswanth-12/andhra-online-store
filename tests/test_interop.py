@@ -879,3 +879,60 @@ class CheckoutAddressChoice(TestCase):
         r = self.client.post("/checkout/", dict(CHECKOUT, address_mode="location"))
         self.assertContains(r, "Share your location or drop the pin")
         self.assertFalse(Order.objects.exists())
+
+
+class ForgivingSearch(TestCase):
+    def setUp(self):
+        from catalog.models import Category, Product, Variant
+        from catalog.search import clear_index
+
+        self.w = make_world()
+        snacks = Category.objects.create(name="Snacks", slug="snacks")
+        self.pootha = Product.objects.create(category=snacks, name="Pootharekulu", slug="pootharekulu",
+                                             search_terms="putharekulu, paper sweet")
+        Variant.objects.create(product=self.pootha, label="10 pieces", weight_grams=200, sku="PTR-10", price=Decimal("299"))
+        self.gongura = Product.objects.create(category=self.w["category"], name="Gongura Pickle", slug="gongura")
+        Variant.objects.create(product=self.gongura, label="250 g", weight_grams=250, sku="GON-250", price=Decimal("189"))
+        for p in (self.pootha, self.gongura):
+            StockBatch.objects.create(variant=p.variants.first(), batch_code="B1", quantity=10, location=self.w["location"])
+        clear_index()
+
+    def _names(self, q):
+        r = self.client.get("/shop/", {"q": q, "f": "1"})
+        return [p.name for p in r.context["page"].object_list], r
+
+    def test_spelling_variants_find_the_product(self):
+        for q in ["potharekulu", "putharekulu", "pootharekulu", "pootha", "paper sweet"]:
+            names, _ = self._names(q)
+            self.assertIn("Pootharekulu", names, q)
+
+    def test_typo_shows_did_you_mean(self):
+        names, r = self._names("gungura")
+        self.assertEqual(names[0], "Gongura Pickle")
+        self.assertContains(r, "Showing results for")
+
+    def test_best_match_first_and_nonsense_finds_nothing(self):
+        names, r = self._names("qwxzv")
+        self.assertEqual(names, [])
+        self.assertContains(r, "No products match")
+
+    def test_suggestions_while_typing(self):
+        d = self.client.get("/search/suggest/", {"q": "goN"}).json()
+        self.assertEqual(d["products"][0]["name"], "Gongura Pickle")
+        self.assertTrue(d["products"][0]["price"].startswith("₹"))
+        d = self.client.get("/search/suggest/", {"q": "pothar"}).json()
+        self.assertEqual(d["products"][0]["name"], "Pootharekulu")
+        self.assertEqual(self.client.get("/search/suggest/", {"q": "p"}).json()["products"], [])
+
+    def test_suggestions_mark_products_not_deliverable_to_the_pin(self):
+        ProductAvailability.objects.create(product=self.gongura, pincode=self.w["active"], is_available=False)
+        self.client.post("/pincode/", {"pincode": "500081"})
+        d = self.client.get("/search/suggest/", {"q": "gongura"}).json()
+        self.assertFalse(d["products"][0]["available"])
+        self.assertEqual(d["pin"], "500081")
+
+    def test_new_other_name_is_searchable_straight_away(self):
+        self.gongura.search_terms = "sorrel leaves"
+        self.gongura.save()
+        names, _ = self._names("sorrel")
+        self.assertEqual(names, ["Gongura Pickle"])

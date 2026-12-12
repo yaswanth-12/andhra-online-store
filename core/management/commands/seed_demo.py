@@ -237,4 +237,8 @@ class Command(BaseCommand):
                 u = User.objects.create_user(email=mail, password=staff_pw, full_name=name, is_staff=True)
                 u.groups.add(Group.objects.get(name=role))
                 self.stdout.write(f"Staff user {mail} ({role}) password: {staff_pw}")
+        from catalog.search_aliases import ALIASES
+
+        for slug, terms in ALIASES.items():
+            Product.objects.filter(slug=slug, search_terms="").update(search_terms=terms)
         self.stdout.write(self.style.SUCCESS("Demo data loaded. PIN codes, prices, GST rates and holidays are placeholders."))

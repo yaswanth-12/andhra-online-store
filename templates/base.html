@@ -24,8 +24,11 @@
     </a>
     <form class="search" action="{% url 'catalog:list' %}" method="get" role="search">
       <label for="site-search" class="visually-hidden">Search products</label>
-      <input id="site-search" type="search" name="q" value="{{ q|default:'' }}" placeholder="Search avakaya, chekkalu, kandi podi...">
+      <input id="site-search" type="search" name="q" value="{{ q|default:'' }}" placeholder="Search avakaya, chekkalu, kandi podi..."
+             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest" autocomplete="off"
+             data-suggest-url="{% url 'catalog:suggest' %}">
       <button type="submit">Search</button>
+      <div id="search-suggest" class="suggest" role="listbox" aria-label="Search suggestions" hidden></div>
     </form>
     <div class="header-actions">
       <button type="button" class="pin-chip" data-open-pin aria-haspopup="dialog">
@@ -107,6 +110,7 @@
   </div>
 </dialog>
 <script src="{% static 'js/site.js' %}" defer></script>
+<script src="{% static 'js/search-suggest.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

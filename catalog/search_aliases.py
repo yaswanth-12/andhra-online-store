@@ -1,0 +1,28 @@
+"""Starting "other names and spellings" for the demo catalogue. Edit them per product in the back office."""
+
+ALIASES = {
+    "chegodilu": "chegodi, chegodeelu, ring murukku",
+    "chekkalu": "chekkalu, pappu chekkalu, rice crackers, thattai, nippattu",
+    "karam-boondi": "kara boondi, khara boondi, boondi",
+    "murukulu": "murukku, chakli, janthikalu, jantikalu",
+    "pootharekulu": "putharekulu, potharekulu, poota rekulu, paper sweet, rice paper sweet",
+    "ribbon-pakodi": "ribbon pakoda, ribbon murukku",
+    "sunnundalu": "sunnundalu, minapa laddu, urad laddu, urad dal laddu",
+    "allam-ginger-pickle": "allam pachadi, ginger pickle, inji",
+    "avakaya-mango-pickle": "avakai, aavakaya, mango pickle, mamidikaya",
+    "gongura-pickle": "gongura pachadi, sorrel leaves, pulicha keerai",
+    "nimmakaya-lemon-pickle": "nimmakaya, lemon pickle, lime pickle",
+    "tomato-pachadi": "tomato chutney, tomato pickle, tamata",
+    "moong-dal": "pesara pappu, pesarapappu, green gram dal, mung",
+    "toor-dal": "kandi pappu, kandipappu, arhar, tur dal, tuvar, pigeon pea",
+    "urad-dal-gota": "minapa gullu, minapappu, black gram, urad",
+    "korralu-foxtail-millet": "korralu, foxtail millet, kangni, thinai",
+    "sona-masoori-rice": "sona masuri, sona masoori, biyyam, rice",
+    "guntur-chilli-powder": "karam podi, mirchi powder, red chilli powder, mirapakaya",
+    "kandi-podi": "gunpowder, gun powder, paruppu podi, pappula podi, kandipodi",
+    "karivepaku-podi": "curry leaves powder, karuveppilai podi, karivepaku",
+    "sambar-powder": "sambar masala, sambhar powder",
+    "cold-pressed-groundnut-oil": "palli nune, verusenaga nune, peanut oil, groundnut oil, kachi ghani",
+    "organic-jaggery": "bellam, gud, gur, jaggery",
+    "tamarind": "chintapandu, imli, puli",
+}

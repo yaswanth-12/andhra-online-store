@@ -51,10 +51,11 @@
           <noscript><button class="btn btn-sm btn-secondary">Sort</button></noscript>
         </form>
       </div>
+      {% if corrected %}<p class="spell-note" role="status">No exact match for "<strong>{{ q }}</strong>". Showing results for "<a href="?q={{ spelling|urlencode }}"><strong>{{ spelling }}</strong></a>".</p>{% endif %}
       {% if page.object_list %}
         <div class="product-grid">{% for product in page.object_list %}{% include "partials/product_card.html" %}{% endfor %}</div>
       {% else %}
-        <div class="card"><h2>No products match</h2><p>Try removing a filter{% if selected.available and pinfo.is_active %}, or <a href="?{% query_with f='1' available='0' %}">see products not deliverable to {{ pinfo.code }}</a>{% endif %}.</p></div>
+        <div class="card"><h2>No products match</h2>{% if spelling and not corrected %}<p class="spell-note">Did you mean <a href="?q={{ spelling|urlencode }}"><strong>{{ spelling }}</strong></a>?</p>{% endif %}<p>{% if q %}Check the spelling, try a shorter word, or try removing a filter{% else %}Try removing a filter{% endif %}{% if selected.available and pinfo.is_active %}, or <a href="?{% query_with f='1' available='0' %}">see products not deliverable to {{ pinfo.code }}</a>{% endif %}.</p></div>
       {% endif %}
       {% if page.has_other_pages %}
       <nav class="pagination" aria-label="Pages">
