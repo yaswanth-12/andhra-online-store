@@ -1,10 +1,11 @@
-/* Back-office page guide: closed by default; each page remembers if the user left its guide open. */
+/* Back-office page guide: always starts closed on every page load. Earlier versions remembered an
+   open guide per page; those saved states are cleared so no page opens its guide by itself. */
 (function () {
-  document.querySelectorAll("details.page-help[data-help-key]").forEach(function (d) {
-    var k = "pagehelp:" + d.dataset.helpKey;
-    try { if (localStorage.getItem(k) === "open") d.open = true; } catch (e) {}
-    d.addEventListener("toggle", function () {
-      try { localStorage.setItem(k, d.open ? "open" : "closed"); } catch (e) {}
-    });
-  });
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf("pagehelp:") === 0) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+  document.querySelectorAll("details.page-help").forEach(function (d) { d.open = false; });
 })();

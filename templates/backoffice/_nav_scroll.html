@@ -1,0 +1,16 @@
+<script>
+/* Keep the side menu where it was when moving between back-office pages (runs before the page paints). */
+(function () {
+  var nav = document.currentScript.previousElementSibling, key = "bo-nav-scroll";
+  if (!nav) return;
+  try { var y = sessionStorage.getItem(key); if (y !== null) nav.scrollTop = +y; } catch (e) {}
+  var cur = nav.querySelector('[aria-current="page"]');
+  if (cur) {
+    var top = cur.offsetTop - nav.scrollTop, h = nav.clientHeight;
+    if (top < 0 || top + cur.offsetHeight > h) nav.scrollTop = cur.offsetTop - h / 3;
+  }
+  function save() { try { sessionStorage.setItem(key, nav.scrollTop); } catch (e) {} }
+  nav.addEventListener("click", save);
+  window.addEventListener("pagehide", save);
+})();
+</script>

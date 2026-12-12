@@ -11,6 +11,7 @@
     <span class="brand-name">{{ site.store_name }}<small>Back office</small></span>
     {% include "backoffice/_nav_links.html" %}
   </nav>
+  {% include "backoffice/_nav_scroll.html" %}
   <main id="main" class="staff-main">
     {% if messages %}{% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}error{% elif m.tags == 'success' %}success{% elif m.tags == 'warning' %}warning{% else %}info{% endif %}" role="status">{{ m }}</div>{% endfor %}{% endif %}
     {% block content %}{% endblock %}
