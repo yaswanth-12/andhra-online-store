@@ -85,8 +85,6 @@
           <p class="small muted" style="margin-top:.5rem">{% if not pinfo.is_active %}Set a PIN code where we deliver to check out.{% else %}Fix the flagged items to check out.{% endif %}</p>
         {% endif %}
       </div>
-      <p class="secure-note"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>Secure online payment. Prices and stock are checked again before you pay.</p>
-      <p class="pay-methods">UPI · Cards · Net banking · Wallets</p>
     </aside>
   </div>
   {% if totals.all_deliverable and pinfo.is_active %}
