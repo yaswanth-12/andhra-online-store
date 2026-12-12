@@ -76,7 +76,7 @@ class Offer:
         return 0
 
 
-def _stock_by_variant(variant_ids):
+def _on_hand_by_variant(variant_ids):
     today = timezone.localdate()
     rows = (
         StockBatch.objects.filter(variant_id__in=variant_ids, quantity__gt=0)
@@ -85,6 +85,40 @@ def _stock_by_variant(variant_ids):
         .annotate(total=Sum("quantity"))
     )
     return {r["variant_id"]: r["total"] for r in rows}
+
+
+def held_by_variant(variant_ids, exclude_order=None, for_user=None):
+    """Units promised to orders whose stock is not yet taken off the shelf.
+
+    Stock leaves the batches when staff confirm an order (B4.6). Until then it is held for:
+    paid orders waiting for confirmation, and unpaid orders still inside their payment window.
+    An unpaid order whose window has passed holds nothing, so its units go back on sale.
+    """
+    from orders.models import OrderItem, OrderStatus, PaymentStatus
+
+    now = timezone.now()
+    paid_waiting = Q(order__payment_status=PaymentStatus.PAID) & ~Q(order__status__in=[OrderStatus.CANCELLED, OrderStatus.RETURNED])
+    paying_now = (Q(order__status=OrderStatus.PLACED, order__payment_expires_at__gt=now)
+                  & Q(order__payment_status__in=[PaymentStatus.PENDING, PaymentStatus.FAILED]))
+    qs = OrderItem.objects.filter(variant_id__in=variant_ids, order__stock_deducted=False).filter(paid_waiting | paying_now)
+    if exclude_order is not None:
+        qs = qs.exclude(order_id=exclude_order.pk)
+    if for_user is not None and getattr(for_user, "is_authenticated", False):
+        # A customer's own unpaid order does not block their own cart: placing a new order
+        # replaces it (see services.create_order).
+        qs = qs.exclude(Q(order__user=for_user) & ~Q(order__payment_status=PaymentStatus.PAID))
+    return {r["variant_id"]: r["total"] for r in qs.values("variant_id").annotate(total=Sum("quantity"))}
+
+
+def _stock_by_variant(variant_ids, exclude_order=None, for_user=None):
+    """Units a customer can still buy: on the shelf minus what other orders already hold."""
+    on_hand = _on_hand_by_variant(variant_ids)
+    held = held_by_variant(variant_ids, exclude_order, for_user)
+    return {vid: max(0, on_hand.get(vid, 0) - held.get(vid, 0)) for vid in variant_ids}
+
+
+def sellable_stock(variant_ids, exclude_order=None, for_user=None):
+    return _stock_by_variant(list(variant_ids), exclude_order, for_user)
 
 
 def _rules_for(product_ids, pin):
@@ -120,13 +154,14 @@ def not_deliverable_message(pinfo):
     return ""
 
 
-def offers_for_variants(variants, pinfo):
-    """Return {variant_id: Offer} for the given variants at the PIN code."""
+def offers_for_variants(variants, pinfo, exclude_order=None, for_user=None):
+    """Return {variant_id: Offer} for the given variants at the PIN code.
+    Stock is what can still be sold (see held_by_variant); exclude_order leaves out that order's own hold."""
     variants = list(variants)
     if not variants:
         return {}
     pin = pinfo.pin if pinfo else None
-    stock = _stock_by_variant([v.id for v in variants])
+    stock = _stock_by_variant([v.id for v in variants], exclude_order, for_user)
     rules = _rules_for({v.product_id for v in variants}, pin)
     pin_message = not_deliverable_message(pinfo) if pinfo else "Enter your PIN code to see price and availability."
     out = {}

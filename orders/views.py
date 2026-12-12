@@ -1,10 +1,11 @@
 import json
 import logging
+import uuid
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -74,7 +75,7 @@ def _line_max(offer):
 def _widget_json(request, variant, item, offer=None, message="", ok=True, status=200):
     """What the page needs to redraw one Add / − qty + control without reloading."""
     if offer is None:
-        offer = offers_for_variants([variant], current_pin(request))[variant.id]
+        offer = offers_for_variants([variant], current_pin(request), for_user=request.user)[variant.id]
     mode = "detail" if request.POST.get("widget", request.GET.get("widget")) == "detail" else "card"
     ctx = {
         "variant_id": variant.id, "line": {"qty": item.quantity, "item_id": item.id} if item else None,
@@ -94,7 +95,7 @@ def cart_add(request):
     variant = get_object_or_404(Variant.objects.select_related("product"), pk=request.POST.get("variant"))
     back = safe_next(request, variant.product.get_absolute_url())
     qty = _qty(request.POST.get("quantity"))
-    offer = offers_for_variants([variant], pinfo)[variant.id]
+    offer = offers_for_variants([variant], pinfo, for_user=request.user)[variant.id]
     ajax = _wants_json(request) and not request.POST.get("buy_now")
     if not offer.available:
         msg = offer.reason or "This product cannot be delivered to your PIN code."
@@ -130,7 +131,7 @@ def cart_update(request, item_id):
     item = get_object_or_404(CartItem.objects.select_related("variant__product"), pk=item_id, cart=cart) if cart else None
     if item is None:
         raise Http404
-    offer = offers_for_variants([item.variant], current_pin(request))[item.variant_id]
+    offer = offers_for_variants([item.variant], current_pin(request), for_user=request.user)[item.variant_id]
     item.quantity = min(_qty(request.POST.get("quantity"), item.quantity), _line_max(offer))
     item.save(update_fields=["quantity"])
     if _wants_json(request):
@@ -207,6 +208,11 @@ def checkout(request):
         # account cart when the customer signs in or signs up, then they come straight back here.
         messages.info(request, "Sign in or create an account to place your order. Your cart is saved.")
         return redirect(f"{reverse('accounts:login')}?next={reverse('orders:checkout')}")
+    if request.method == "POST" and request.POST.get("checkout_key"):
+        # Pay pressed twice, or the form sent again: carry on with the order this key already made.
+        existing = Order.objects.filter(checkout_key=request.POST["checkout_key"][:64], user=request.user).first()
+        if existing:
+            return _resume_order(request, existing)
     if not selected.is_active:
         messages.error(request, "Choose a PIN code where we deliver before checking out.")
         return redirect("orders:cart")
@@ -229,7 +235,11 @@ def checkout(request):
 
     all_slots = DeliverySlot.objects.filter(is_active=True, pincode__status="active")
     form = CheckoutForm(request.POST or None, user=user, slots=all_slots, initial=initial)
-    ctx = {"form": form, "totals": cart_totals, "slots": _slots_for(selected.pin), "site": s, "selected": selected}
+    # One-time key for this checkout page. Pressing Pay twice (or the browser resending the form)
+    # sends the same key, and we return the order already made for it instead of making another.
+    key = (request.POST.get("checkout_key") or "")[:64] or uuid.uuid4().hex
+    ctx = {"form": form, "totals": cart_totals, "slots": _slots_for(selected.pin), "site": s, "selected": selected,
+           "checkout_key": key}
 
     if request.method != "POST" or not form.is_valid():
         return render(request, "orders/checkout.html", ctx)
@@ -263,11 +273,17 @@ def checkout(request):
             totals=totals, pinfo=delivery, contact={"email": data["email"], "phone": data["phone"]}, address=address,
             user=user, selected_pincode=selected.code, mismatch_confirmed=delivery.code != selected.code,
             slot=slot, express=data.get("express"), notes=data.get("notes", ""), payment_method=data["payment_method"],
-            cart=cart,
+            cart=cart, checkout_key=request.POST.get("checkout_key") or None,
         )
     except services.CheckoutBlocked as e:
         ctx["blocked"] = str(e)
         return render(request, "orders/checkout.html", ctx)
+    except IntegrityError:
+        # The same key arrived twice at the same moment: the other request made the order.
+        existing = Order.objects.filter(checkout_key=request.POST.get("checkout_key"), user=request.user).first()
+        if existing:
+            return _resume_order(request, existing)
+        raise
 
     if user and data.get("save_address") and (data.get("saved_address") or "new") == "new":
         Address.objects.create(user=user, is_default=not user.addresses.exists(), **address)
@@ -276,6 +292,14 @@ def checkout(request):
         user.save(update_fields=["full_name"])
     request.session["last_order"] = order.number
     return _go_to_gateway(request, order)
+
+
+def _resume_order(request, order):
+    """A repeat of a checkout that already made this order: carry on with it, never make another."""
+    request.session["last_order"] = order.number
+    if order.is_payment_open and not order.is_payment_expired:
+        return _go_to_gateway(request, order)
+    return redirect(order.get_absolute_url())
 
 
 def _go_to_gateway(request, order):
@@ -348,14 +372,10 @@ def order_pay(request, number, token):
         messages.info(request, "This order does not need payment.")
         return redirect(order.get_absolute_url())
     try:
-        services.recheck_order(order)
+        order = services.renew_payment_window(order)
     except services.CheckoutBlocked as e:
         messages.error(request, f"Payment blocked: {e}")
         return redirect(order.get_absolute_url())
-    if order.is_payment_expired:
-        order.payment_status = PaymentStatus.PENDING
-        order.payment_expires_at = timezone.now() + timedelta(minutes=SiteSettings.get().pending_order_expiry_minutes)
-        order.save(update_fields=["payment_status", "payment_expires_at", "updated_at"])
     request.session["last_order"] = order.number
     return _go_to_gateway(request, order)
 

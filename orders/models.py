@@ -110,6 +110,10 @@ def _public_token():
 
 class Order(models.Model):
     number = models.CharField(max_length=20, unique=True, default=_order_number)
+    checkout_key = models.CharField(
+        max_length=64, unique=True, null=True, blank=True, editable=False,
+        help_text="One-time key from the checkout page, so a double submit cannot create two orders.",
+    )
     public_token = models.CharField(
         max_length=64, unique=True, default=_public_token, help_text="Lets a guest view their own order."
     )

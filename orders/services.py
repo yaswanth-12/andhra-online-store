@@ -20,12 +20,39 @@ class CheckoutBlocked(Exception):
     """Serviceability or stock re-check failed; checkout must stop (A3.7, C4 10)."""
 
 
+def _lock_and_check_stock(lines, exclude_order=None, for_user=None):
+    """Inside a transaction: lock the variants being bought, then check that enough is left.
+
+    The row locks (SELECT ... FOR UPDATE on PostgreSQL) make two checkouts for the same item
+    take turns, so the second one sees the first one's hold and cannot oversell. On SQLite the
+    whole write transaction is taken up front instead (see DATABASES in settings).
+    lines: [(variant, quantity, label)].
+    """
+    from catalog.models import Variant
+    from catalog.services import sellable_stock
+
+    ids = sorted({v.id for v, _, _ in lines})  # fixed order, so two checkouts never deadlock
+    list(Variant.objects.select_for_update().filter(id__in=ids).order_by("id").values_list("id", flat=True))
+    left = sellable_stock(ids, exclude_order, for_user)
+    need = {}
+    for v, qty, _ in lines:
+        need[v.id] = need.get(v.id, 0) + qty
+    for v, qty, label in lines:
+        if need[v.id] > left.get(v.id, 0):
+            n = left.get(v.id, 0)
+            raise CheckoutBlocked(
+                f"{label} has just sold out. Please update your cart." if n == 0
+                else f"{label}: only {n} left now. Please reduce the quantity in your cart."
+            )
+
+
 # ---------------------------------------------------------------- creation
 
 
 def create_order(*, totals, pinfo, contact, address, user=None, selected_pincode="", mismatch_confirmed=False,
-                 slot=None, express=False, notes="", payment_method="", cart=None):
-    """Create a pending (not confirmed) order. Raises CheckoutBlocked."""
+                 slot=None, express=False, notes="", payment_method="", cart=None, checkout_key=None):
+    """Create a pending (not confirmed) order that holds its stock until the payment window ends.
+    Raises CheckoutBlocked. Stock check and order creation happen in one transaction."""
     if not pinfo.is_active:
         raise CheckoutBlocked(f"We cannot deliver to PIN code {pinfo.code} right now.")
     if not totals.lines:
@@ -34,7 +61,17 @@ def create_order(*, totals, pinfo, contact, address, user=None, selected_pincode
         raise CheckoutBlocked("Some items in your cart cannot be delivered to this PIN code. Please review your cart.")
     s = SiteSettings.get()
     with transaction.atomic():
+        buyer = user if user and user.is_authenticated else None
+        if buyer:
+            # A new order replaces this customer's earlier unpaid ones, so they never hold stock twice.
+            Order.objects.filter(user=buyer, status=OrderStatus.PLACED, stock_deducted=False,
+                                 payment_status__in=[PaymentStatus.PENDING, PaymentStatus.FAILED],
+                                 payment_expires_at__gt=timezone.now()).update(
+                payment_status=PaymentStatus.EXPIRED, payment_expires_at=timezone.now(), updated_at=timezone.now())
+        _lock_and_check_stock([(l.variant, l.quantity, f"{l.variant.product.name} ({l.variant.label})") for l in totals.lines],
+                              for_user=buyer)
         order = Order.objects.create(
+            checkout_key=checkout_key or None,
             source_cart=cart,
             user=user if user and user.is_authenticated else None,
             email=contact["email"],
@@ -97,7 +134,8 @@ def create_order(*, totals, pinfo, contact, address, user=None, selected_pincode
 
 
 def recheck_order(order):
-    """Re-run serviceability and stock checks on an existing pending order before payment."""
+    """Re-run serviceability, price and stock checks on an existing pending order before payment.
+    The order's own hold does not count against it."""
     from catalog.services import offers_for_variants, pin_info
 
     pinfo = pin_info(order.pincode.code)
@@ -106,7 +144,7 @@ def recheck_order(order):
     items = list(order.items.select_related("variant__product"))
     if any(i.variant is None for i in items):
         raise CheckoutBlocked("An item in this order is no longer sold.")
-    offers = offers_for_variants([i.variant for i in items], pinfo)
+    offers = offers_for_variants([i.variant for i in items], pinfo, exclude_order=order)
     for i in items:
         o = offers[i.variant_id]
         if not o.available:
@@ -115,6 +153,23 @@ def recheck_order(order):
             raise CheckoutBlocked(f"{i.product_name} ({i.variant_label}) has only {o.stock} left in stock.")
         if o.price != i.unit_price:
             raise CheckoutBlocked(f"The price of {i.product_name} has changed. Please place the order again from your cart.")
+
+
+def renew_payment_window(order):
+    """Retry payment: check again and, if the stock is still there, hold it for a new payment window.
+    Done under the same locks as checkout, so a retry cannot take units someone else now holds."""
+    recheck_order(order)
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        items = list(order.items.select_related("variant__product"))
+        _lock_and_check_stock([(i.variant, i.quantity, f"{i.product_name} ({i.variant_label})") for i in items],
+                              exclude_order=order)
+        s = SiteSettings.get()
+        if order.payment_status == PaymentStatus.EXPIRED:
+            order.payment_status = PaymentStatus.PENDING
+        order.payment_expires_at = timezone.now() + timedelta(minutes=s.pending_order_expiry_minutes)
+        order.save(update_fields=["payment_status", "payment_expires_at", "updated_at"])
+    return order
 
 
 # ---------------------------------------------------------------- status
@@ -195,15 +250,36 @@ def mark_paid(order, attempt, *, actor="gateway webhook"):
         if order.payment_status == PaymentStatus.PAID:
             return order, False
         was_expired = order.is_payment_expired
+        sold_out = None
+        if was_expired:
+            # The hold lapsed before the money arrived, so someone else may have bought the units.
+            items = list(order.items.select_related("variant__product"))
+            if any(i.variant is None for i in items):
+                sold_out = "An item is no longer sold"
+            else:
+                try:
+                    _lock_and_check_stock([(i.variant, i.quantity, f"{i.product_name} ({i.variant_label})") for i in items],
+                                          exclude_order=order)
+                except CheckoutBlocked as e:
+                    sold_out = str(e)
         order.payment_status = PaymentStatus.PAID
         order.paid_at = timezone.now()
         order.save(update_fields=["payment_status", "paid_at", "updated_at"])
         set_status(order, OrderStatus.PAID, actor=actor, note=f"Payment {attempt.gateway_payment_id} verified by webhook")
-        assign_invoice_number(order)
-        if was_expired:
-            flag_for_review(order, "Payment arrived after the payment window expired. Re-check stock and serviceability.")
-        if not order.pincode.is_active:
-            flag_for_review(order, f"PIN code {order.pincode.code} is no longer active.")
+        if sold_out is None:
+            assign_invoice_number(order)
+            if was_expired:
+                flag_for_review(order, "Payment arrived after the payment window expired. Stock was still available.")
+            if not order.pincode.is_active:
+                flag_for_review(order, f"PIN code {order.pincode.code} is no longer active.")
+    if sold_out is not None:
+        # Paid too late and the stock is gone: cancel and refund in full straight away.
+        from .lifecycle import change_status
+
+        order = change_status(order, OrderStatus.CANCELLED, actor="system",
+                              reason=f"Payment arrived after the payment window and the stock had sold out ({sold_out}). Full refund issued.")
+        flag_for_review(order, "Late payment for sold-out stock: order cancelled and refunded automatically. Check the refund went through.")
+        return order, True
     _empty_paid_cart(order)
     emails.send_order_email(order, "confirmation")
     return order, True

@@ -10,6 +10,7 @@
   {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   <form method="post" novalidate data-checkout>
     {% csrf_token %}
+    <input type="hidden" name="checkout_key" value="{{ checkout_key }}">
     <div class="cart-layout">
       <div>
         {% if pin_mismatch %}
@@ -101,11 +102,23 @@
         <ul class="small" style="padding-left:1.1rem">{% for l in totals.lines %}<li>{{ l.variant.product.name }} {{ l.variant.label }} &times; {{ l.quantity }}{% if l.free_quantity %} ({{ l.free_quantity }} free){% endif %}{% if not l.deliverable %} <span class="badge badge-nd">Not deliverable</span>{% endif %}</li>{% endfor %}</ul>
         {% include "partials/summary.html" %}
         {% if site.express_enabled %}<p class="small muted">Express charge, if chosen, is added at payment.</p>{% endif %}
-        <button class="btn btn-primary btn-block" type="submit" style="margin-top:1rem">Pay securely</button>
-        <p class="secure-note">&#128274; Availability is re-checked for your delivery PIN code before you pay.</p>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:1rem" data-pay-btn>Pay securely</button>
+        <p class="secure-note">&#128274; Stock and delivery to your PIN code are checked again, and held for you while you pay.</p>
       </aside>
     </div>
   </form>
 </div>
 {% endblock %}
-{% block scripts %}{{ block.super }}{% include "partials/location_picker_assets.html" %}{% endblock %}
+{% block scripts %}{{ block.super }}{% include "partials/location_picker_assets.html" %}
+<script>
+// Stop a second press of Pay while the first one is on its way (the server also ignores repeats).
+(function () {
+  var f = document.querySelector("form[data-checkout]"), b = f && f.querySelector("[data-pay-btn]");
+  if (!f || !b) return;
+  f.addEventListener("submit", function (e) {
+    if (f.dataset.sent) { e.preventDefault(); return; }
+    f.dataset.sent = "1"; b.setAttribute("aria-busy", "true"); b.textContent = "Taking you to payment…";
+    setTimeout(function () { delete f.dataset.sent; b.removeAttribute("aria-busy"); b.textContent = "Pay securely"; }, 15000);
+  });
+})();
+</script>{% endblock %}

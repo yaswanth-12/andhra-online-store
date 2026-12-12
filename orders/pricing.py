@@ -148,7 +148,7 @@ def compute(items, pinfo, coupon=None, express=False, user=None, email=None):
     """items: iterable of (variant, quantity, item_id_or_None)."""
     s = SiteSettings.get()
     items = list(items)
-    offers = offers_for_variants([v for v, _, _ in items], pinfo)
+    offers = offers_for_variants([v for v, _, _ in items], pinfo, for_user=user)
     t = Totals(prices_include_gst=s.prices_include_gst)
     for variant, qty, item_id in items:
         offer = offers[variant.id]

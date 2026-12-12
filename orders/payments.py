@@ -93,6 +93,12 @@ def paise(amount):
 def start_payment(order):
     """Create a gateway order for this pending order and return the URL to send the customer to."""
     gw = gateway()
+    # Reuse the gateway order already made for this amount (a refresh or a second click), so one
+    # order never gets several open gateway orders. Razorpay allows several tries on one order.
+    open_attempt = order.payments.filter(gateway=gw.name, status=PaymentAttempt.CREATED,
+                                         amount_paise=paise(order.grand_total)).first()
+    if open_attempt:
+        return open_attempt, gw.checkout_url(open_attempt)
     gw_order_id = gw.create_order(order)
     attempt = PaymentAttempt.objects.create(
         order=order,
@@ -157,6 +163,10 @@ def process_event(*, gateway_name, body: bytes, signature: str, event_id: str, s
             attempt.gateway_payment_id = entity.get("id", "")
             attempt.method = entity.get("method", attempt.method) or attempt.method
             attempt.save(update_fields=["status", "gateway_payment_id", "method", "updated_at"])
+        if order.payment_status == PaymentStatus.PAID and order.payments.filter(status=PaymentAttempt.SUCCESS).exclude(pk=attempt.pk).exists():
+            # A second, separate payment for an order that is already paid (for example two tabs).
+            services.flag_for_review(order, f"A second payment {attempt.gateway_payment_id} was captured for this paid order. Refund it.")
+            return done("duplicate payment: flagged")
         if order.status in (OrderStatus.CANCELLED,):
             services.flag_for_review(order, "Payment captured for a cancelled order. Refund needed.")
             return done("paid after cancel: flagged")
