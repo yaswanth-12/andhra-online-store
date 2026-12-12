@@ -8,6 +8,7 @@
     <div class="alert alert-error" role="alert"><div><strong>Checkout blocked.</strong> {{ blocked }} <a href="{% url 'orders:cart' %}">Go back to your cart</a>.</div></div>
   {% endif %}
   {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% include "partials/stock_modal.html" with fixable=True %}
   <form method="post" novalidate data-checkout>
     {% csrf_token %}
     <input type="hidden" name="checkout_key" value="{{ checkout_key }}">

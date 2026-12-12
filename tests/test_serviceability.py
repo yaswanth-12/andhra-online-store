@@ -106,7 +106,7 @@ class CartGateTests(TestCase):
         ProductAvailability.objects.create(product=self.w["product"], pincode=self.w["active2"], is_available=False)
         self.client.post("/pincode/", {"pincode": "520010"})
         r = self.client.get("/cart/")
-        self.assertContains(r, "Not deliverable")
+        self.assertContains(r, "Not available for your PIN code")
         self.assertEqual(CartItem.objects.count(), 1, "flagged, not silently removed")
         r = shopper(self.client).get("/checkout/")
         self.assertRedirects(r, "/cart/")

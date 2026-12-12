@@ -50,7 +50,8 @@ class LastUnits(TestCase):
         # B's cart now shows the item as short, and checkout refuses before any payment starts.
         self.assertContains(self.b.get("/cart/"), "out of stock")
         r = self.b.post("/checkout/", CHECKOUT)
-        self.assertEqual(r.status_code, 302)
+        self.assertContains(r, 'id="stock-dialog"')
+        self.assertContains(r, "Out of stock")
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(PaymentAttempt.objects.count(), 1)
         # Shelf stock is untouched until staff confirm (B4.6); the hold is what stops B.
@@ -99,7 +100,7 @@ class LastUnits(TestCase):
         Order.objects.filter(pk=a_order.pk).update(payment_expires_at=timezone.now() - timedelta(minutes=1))
         self.checkout(self.b)
         r = self.a.post(f"/orders/{a_order.number}/{a_order.public_token}/pay/", follow=True)
-        self.assertContains(r, "Payment blocked")
+        self.assertContains(r, 'id="stock-dialog"')
         self.assertEqual(a_order.payments.count(), 1)
 
     def test_double_submit_with_the_same_key_makes_one_order_and_one_gateway_order(self):
@@ -178,3 +179,65 @@ class TwoBuyersAtTheSameMoment(TransactionTestCase):
         codes = sorted(r.status_code for r in results)
         self.assertEqual(codes, [200, 302])  # one goes to payment, the other sees "just sold out"
         self.assertContains([r for r in results if r.status_code == 200][0], "just sold out")
+
+
+@override_settings(PAYMENT_GATEWAY="mock")
+class OutOfStockScreens(TestCase):
+    """What the customer sees, and how 'Update my cart' repairs it, at each step."""
+
+    def setUp(self):
+        self.w = make_world()
+        self.v = self.w["variant"]
+        self.c = buyer("s@example.com", self.v, qty=3)
+
+    def test_cart_shows_each_problem_and_guards_checkout(self):
+        StockBatch.objects.filter(variant=self.v).update(quantity=2)
+        page = self.c.get("/cart/")
+        self.assertContains(page, "1 item needs your attention")
+        self.assertContains(page, "only 2 left")
+        self.assertContains(page, "Update my cart")
+        self.assertContains(page, "disabled aria-disabled")
+        StockBatch.objects.filter(variant=self.v).update(quantity=0)
+        page = self.c.get("/cart/")
+        self.assertContains(page, "Out of stock")
+        self.assertContains(page, "disabled aria-disabled")
+
+    def test_opening_checkout_rechecks_and_returns_to_the_cart(self):
+        StockBatch.objects.filter(variant=self.v).update(quantity=0)
+        r = self.c.get("/checkout/", follow=True)
+        self.assertRedirects(r, "/cart/")
+        self.assertContains(r, "Out of stock")
+
+    def test_pay_pops_up_the_list_and_creates_nothing(self):
+        StockBatch.objects.filter(variant=self.v).update(quantity=0)
+        r = self.c.post("/checkout/", dict(CHECKOUT, checkout_key="x"))
+        self.assertContains(r, 'id="stock-dialog"')
+        self.assertContains(r, "Avakaya")
+        self.assertContains(r, "Out of stock")
+        self.assertEqual((Order.objects.count(), PaymentAttempt.objects.count()), (0, 0))
+
+    def test_update_my_cart_reduces_short_items_and_removes_out_of_stock_ones(self):
+        from catalog.models import Category, Product, Variant
+        from orders.models import CartItem
+
+        other = Variant.objects.create(product=Product.objects.create(category=self.w["category"], name="Gongura", slug="gongura"),
+                                       label="250 g", weight_grams=250, sku="GON-250", price=300)
+        batch = StockBatch.objects.create(variant=other, location=self.w["location"], batch_code="G1", quantity=5,
+                                          best_before=timezone.localdate() + timedelta(days=30))
+        self.c.post("/cart/add/", {"variant": other.id})
+        StockBatch.objects.filter(pk=batch.pk).update(quantity=0)  # sold out after it was added
+        StockBatch.objects.filter(variant=self.v).update(quantity=2)
+        r = self.c.post("/cart/fix/", follow=True)
+        self.assertContains(r, "reduced to 2")
+        self.assertContains(r, "removed")
+        self.assertEqual({(i.variant_id, i.quantity) for i in CartItem.objects.all()}, {(self.v.id, 2)})
+        self.assertNotContains(r, "need your attention")
+        self.assertContains(r, "Proceed to checkout")
+
+    def test_pin_specific_availability_is_named(self):
+        from catalog.models import ProductAvailability
+        ProductAvailability.objects.create(product=self.w["product"], pincode=self.w["active"], is_available=False)
+        page = self.c.get("/cart/")
+        self.assertContains(page, "Not available for your PIN code")
+        r = self.c.post("/checkout/", dict(CHECKOUT, checkout_key="y"))
+        self.assertContains(r, 'id="stock-dialog"')

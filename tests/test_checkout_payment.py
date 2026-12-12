@@ -61,9 +61,12 @@ class CheckoutTests(TestCase):
     def test_stock_shortage_blocks(self):
         StockBatch.objects.update(quantity=1)
         r = self.checkout()
-        self.assertRedirects(r, "/cart/")
-        self.assertContains(self.client.get("/cart/"), "Only 1 left in stock")
+        # Pay was pressed: a pop-up says what changed, and nothing is created or charged.
+        self.assertContains(r, 'id="stock-dialog"')
+        self.assertContains(r, "Only 1 left")
+        self.assertContains(r, "You asked for 2, only 1 left.")
         self.assertFalse(Order.objects.exists())
+        self.assertContains(self.client.get("/cart/"), "Only 1 left")
 
     def test_retry_blocked_if_pin_goes_inactive(self):
         self.checkout()

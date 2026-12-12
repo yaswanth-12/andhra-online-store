@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load store %}
 {% block title %}Order {{ order.number }} · {{ site.store_name }}{% endblock %}
 {% block content %}
+{% include "partials/stock_modal.html" %}
 <div class="narrow stack">
   {% if order.payment_status == 'paid' or order.status != 'placed' %}
     {% if order.status == 'paid' %}

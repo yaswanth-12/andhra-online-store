@@ -67,6 +67,7 @@ class Offer:
     mrp: Decimal | None = None
     stock: int = 0
     price_visible: bool = False
+    code: str = ""  # why it is unavailable: "unsold", "pin", "stock" (empty when available)
     extra: dict = field(default_factory=dict)
 
     @property
@@ -171,10 +172,12 @@ def offers_for_variants(variants, pinfo, exclude_order=None, for_user=None):
         offer = Offer(variant=v, available=False, stock=qty, mrp=v.mrp)
         if not (v.is_active and product.is_visible and not product.is_deleted):
             offer.reason = "This product is not currently sold."
+            offer.code = "unsold"
             out[v.id] = offer
             continue
         if not pinfo or not pinfo.is_set:
             offer.reason = pin_message
+            offer.code = "pin"
             out[v.id] = offer
             continue
         # Price is shown for any PIN in the register; ordering only where Active.
@@ -191,13 +194,16 @@ def offers_for_variants(variants, pinfo, exclude_order=None, for_user=None):
         offer.price_visible = pin is not None
         if not pinfo.is_active:
             offer.reason = pin_message
+            offer.code = "pin"
             out[v.id] = offer
             continue
         allowed = applicable[0][1].is_available if applicable else product.available_everywhere
         if not allowed:
             offer.reason = f"This product is not delivered to PIN code {pinfo.code} yet."
+            offer.code = "pin"
         elif qty <= 0:
             offer.reason = "This product is out of stock, so it cannot be delivered right now."
+            offer.code = "stock"
         else:
             offer.available = True
         out[v.id] = offer

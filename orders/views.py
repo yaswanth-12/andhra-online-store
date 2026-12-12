@@ -22,7 +22,7 @@ from core.utils import safe_next
 from locations.models import DeliverySlot
 from locations.session import current_pin
 
-from . import payments, services
+from . import availability, payments, services
 from .cart import MAX_QTY_PER_LINE, cart_count, get_cart
 from .forms import CheckoutForm, CustomerRequestForm
 from .models import CartItem, Coupon, CustomerRequest, Order, OrderStatus, PaymentAttempt, PaymentStatus
@@ -51,9 +51,28 @@ def cart_view(request):
             "gap": max(threshold - spent, 0),
             "percent": max(0, min(100, int(spent * 100 / threshold))),
         }
+    issues = availability.issues_for(totals)
+    by_item = {i.item_id: i for i in issues}
+    for line in totals.lines:
+        line.issue = by_item.get(line.item_id)
     return render(request, "orders/cart.html", {
         "cart": cart, "totals": totals, "max_qty": MAX_QTY_PER_LINE, "free_progress": free_progress,
+        "issues": issues, "stock_issue_count": len(availability.stock_issues(issues)),
     })
+
+
+@require_POST
+def cart_fix(request):
+    """'Update my cart': remove what cannot be bought and reduce the rest to what is left."""
+    cart = get_cart(request)
+    if cart:
+        totals = compute_cart(cart, current_pin(request), user=request.user)
+        notes = availability.fix_cart(cart, availability.issues_for(totals))
+        for n in notes:
+            messages.info(request, n)
+        if not notes:
+            messages.info(request, "Everything in your cart is available.")
+    return redirect(safe_next(request, "orders:cart"))
 
 
 def _qty(value, default=1):
@@ -217,8 +236,10 @@ def checkout(request):
         messages.error(request, "Choose a PIN code where we deliver before checking out.")
         return redirect("orders:cart")
     cart_totals = compute_cart(cart, selected, user=request.user)
-    if not cart_totals.all_deliverable:
-        messages.error(request, "Some items in your cart need your attention before checkout.")
+    stock_problems = availability.issues_for(cart_totals)
+    if stock_problems and request.method != "POST":
+        # Opening checkout re-checks the cart; anything that changed is shown on the cart page.
+        messages.error(request, "Some items in your cart changed. Please review them before you check out.")
         return redirect("orders:cart")
 
     s = SiteSettings.get()
@@ -241,6 +262,11 @@ def checkout(request):
     ctx = {"form": form, "totals": cart_totals, "slots": _slots_for(selected.pin), "site": s, "selected": selected,
            "checkout_key": key}
 
+    if request.method == "POST" and stock_problems:
+        # Pay was pressed but the cart changed since the page opened: nothing is created, and
+        # the customer sees exactly what changed.
+        ctx["stock_issues"] = stock_problems
+        return render(request, "orders/checkout.html", ctx)
     if request.method != "POST" or not form.is_valid():
         return render(request, "orders/checkout.html", ctx)
 
@@ -276,7 +302,12 @@ def checkout(request):
             cart=cart, checkout_key=request.POST.get("checkout_key") or None,
         )
     except services.CheckoutBlocked as e:
-        ctx["blocked"] = str(e)
+        # Someone else may have taken the last units a moment ago: show what is left now.
+        fresh = availability.issues_for(compute_cart(cart, delivery, user=request.user)) if delivery.is_active else []
+        if fresh:
+            ctx["stock_issues"] = fresh
+        else:
+            ctx["blocked"] = str(e)
         return render(request, "orders/checkout.html", ctx)
     except IntegrityError:
         # The same key arrived twice at the same moment: the other request made the order.
@@ -335,6 +366,7 @@ def _clear_cart_after_payment(request, order):
 
 def order_detail(request, number, token):
     order = _get_order(number, token)
+    stock_issues = availability.from_session(request.session.pop("stock_issues", None))
     _clear_cart_after_payment(request, order)
     s = SiteSettings.get()
     now = timezone.now()
@@ -356,6 +388,7 @@ def order_detail(request, number, token):
         "can_return": can_return and "return" not in open_requests,
         "request_form": CustomerRequestForm(),
         "is_mock": settings.PAYMENT_GATEWAY == "mock",
+        "stock_issues": stock_issues,
     })
 
 
@@ -374,7 +407,11 @@ def order_pay(request, number, token):
     try:
         order = services.renew_payment_window(order)
     except services.CheckoutBlocked as e:
-        messages.error(request, f"Payment blocked: {e}")
+        found = availability.order_issues(order)
+        if found:
+            request.session["stock_issues"] = availability.to_session(found)
+        else:
+            messages.error(request, f"Payment blocked: {e}")
         return redirect(order.get_absolute_url())
     request.session["last_order"] = order.number
     return _go_to_gateway(request, order)

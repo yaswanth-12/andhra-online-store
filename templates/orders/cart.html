@@ -15,8 +15,19 @@
     </div>
   {% else %}
   {% include "partials/serviceability.html" %}
-  {% if totals.problem_lines %}
-    <div class="alert alert-error" role="alert"><div><strong>{{ totals.problem_lines|length }} item{{ totals.problem_lines|length|pluralize }} can't be delivered as they are.</strong> Remove them, change the quantity, or <button class="linklike" type="button" data-open-pin>change your PIN code</button> to continue.</div></div>
+  {% if issues %}
+    <section class="alert alert-error stock-banner" role="alert" aria-labelledby="stock-banner-h">
+      <div>
+        <strong id="stock-banner-h">{% if issues|length == 1 %}1 item needs your attention{% else %}{{ issues|length }} items need your attention{% endif %}</strong>
+        <ul>
+          {% for i in issues %}<li><b>{{ i.name }}</b> ({{ i.label }}): {{ i.headline|lower }}{% if i.kind == "short" %}, you have {{ i.requested }} in your cart{% endif %}</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="stock-banner-actions">
+        <form method="post" action="{% url 'orders:cart_fix' %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Update my cart</button></form>
+        <button class="linklike" type="button" data-open-pin>Change PIN code</button>
+      </div>
+    </section>
   {% endif %}
   <div class="cart-layout">
     <section class="card cart-items" aria-label="Items in your cart">
@@ -36,7 +47,7 @@
           <div class="cart-meta"><span class="chip">{{ l.variant.label }}</span> {{ l.unit_price|inr }} each</div>
           {% if l.free_quantity %}<div class="cart-offer"><span class="save">{{ l.free_quantity }} free</span> with this offer</div>{% endif %}
           {% if l.discount and not l.free_quantity %}<div class="cart-offer"><span class="save">You save {{ l.discount|inr }}</span></div>{% endif %}
-          {% if not l.deliverable %}<p class="cart-problem"><span class="badge badge-nd">Not deliverable</span> {{ l.problem }}</p>{% endif %}
+          {% if l.issue %}<p class="cart-problem"><span class="badge badge-nd">{{ l.issue.headline }}</span> {% if l.issue.kind == "short" %}You have {{ l.issue.requested }} in your cart.{% endif %}</p>{% endif %}
         </div>
         <div class="cart-actions">
           <form method="post" action="{% url 'orders:cart_update' l.item_id %}" class="stepper" aria-label="Quantity for {{ p.name }}">{% csrf_token %}
@@ -82,7 +93,7 @@
           {% if not user.is_authenticated %}<p class="small muted" style="margin:.5rem 0 0;text-align:center">New here? You can create an account in a minute. Your cart stays as it is.</p>{% endif %}
         {% else %}
           <button class="btn btn-block btn-lg" disabled aria-disabled="true">Proceed to checkout</button>
-          <p class="small muted" style="margin-top:.5rem">{% if not pinfo.is_active %}Set a PIN code where we deliver to check out.{% else %}Fix the flagged items to check out.{% endif %}</p>
+          <p class="small muted" style="margin-top:.5rem">{% if not pinfo.is_active %}Set a PIN code where we deliver to check out.{% else %}Update the flagged items above to check out.{% endif %}</p>
         {% endif %}
       </div>
     </aside>

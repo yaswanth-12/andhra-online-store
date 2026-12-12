@@ -1,0 +1,35 @@
+{# Pop-up listing what cannot be bought as it is. Needs `stock_issues`; `fixable` adds the Update cart button. #}
+{% if stock_issues %}
+<dialog class="pin-dialog stock-dialog" id="stock-dialog" aria-labelledby="stock-title" data-auto-open>
+  <div class="dialog-head"><h2 id="stock-title">{% if stock_issues|length == 1 %}One item changed{% else %}{{ stock_issues|length }} items changed{% endif %}</h2></div>
+  <div class="dialog-body">
+    <p style="margin-top:0">{% if fixable %}We have not charged you and no order was placed.{% else %}Your payment has not started.{% endif %} Please update your cart to continue.</p>
+    <ul class="stock-list">
+      {% for i in stock_issues %}
+      <li>
+        {% if i.image %}<img src="{{ i.image }}" alt="" width="48" height="48">{% endif %}
+        <div>
+          <strong>{{ i.name }}</strong> <span class="chip">{{ i.label }}</span>
+          <div class="stock-why {{ i.kind }}">{{ i.headline }}</div>
+          {% if i.detail %}<div class="small muted">{{ i.detail }}</div>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="stock-actions">
+      {% if fixable %}
+      <form method="post" action="{% url 'orders:cart_fix' %}">{% csrf_token %}
+        <button class="btn btn-primary btn-block">Update my cart</button>
+      </form>
+      {% endif %}
+      <a class="btn {% if fixable %}btn-secondary{% else %}btn-primary{% endif %} btn-block" href="{% url 'orders:cart' %}">Back to cart</a>
+    </div>
+  </div>
+</dialog>
+<script>
+(function () {
+  var d = document.getElementById("stock-dialog");
+  if (d && d.showModal && !d.open) d.showModal();
+})();
+</script>
+{% endif %}
