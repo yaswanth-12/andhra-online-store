@@ -1,6 +1,6 @@
 from catalog.models import Category
 from locations.session import current_pin
-from orders.cart import cart_count
+from orders.cart import cart_count, cart_lines
 
 from .models import SiteSettings
 
@@ -14,6 +14,7 @@ def store(request):
         "site": SiteSettings.get(),
         "pinfo": pinfo,
         "cart_count": cart_count(request),
+        "cart_lines": cart_lines(request),
         "nav_categories": Category.objects.all(),
         # Ask for a PIN only on shopping pages, not on sign-in, order, payment or staff pages.
         "show_pin_prompt": not pinfo.is_set and not request.session.get("pin_prompt_dismissed")

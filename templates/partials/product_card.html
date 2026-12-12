@@ -24,10 +24,7 @@
     <div class="card-action">
       {% if o.available %}
         {% if o.offers|length == 1 %}
-          <form method="post" action="{% url 'orders:cart_add' %}">{% csrf_token %}
-            <input type="hidden" name="variant" value="{{ o.offers.0.variant.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button class="btn btn-primary btn-sm btn-block" type="submit">Add to cart</button>
-          </form>
+          {% with v=o.offers.0 %}<div data-cart-slot>{% include "partials/cart_widget.html" with variant_id=v.variant.id line=cart_lines|get_item:v.variant.id max_qty=v.stock|cap:20 mode="card" next_url=request.get_full_path product_name=product.name %}</div>{% endwith %}
         {% else %}
           <a class="btn btn-secondary btn-sm btn-block" href="{{ product.get_absolute_url }}">Choose pack size</a>
         {% endif %}

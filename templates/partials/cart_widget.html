@@ -1,0 +1,26 @@
+{% comment %}
+One product's cart control. Card mode: an "Add" button, or a − qty + pill once it is in the cart.
+Detail mode: only the pill (the product page keeps its own Add button); its buttons submit #cart-step-form.
+Every button is a normal form post, so it works without JavaScript; js/cart-live.js turns it into fetch().
+{% endcomment %}
+{% if line %}
+  {% if mode == "detail" %}
+  <div class="qty-pill qty-pill-lg" role="group" aria-label="{{ product_name }} in your cart">
+    {% if line.qty > 1 %}<button data-step="minus" type="submit" form="cart-step-form" formaction="{% url 'orders:cart_update' line.item_id %}" name="quantity" value="{{ line.qty|add:'-1' }}" aria-label="Remove one">{% else %}<button data-step="minus" type="submit" form="cart-step-form" formaction="{% url 'orders:cart_remove' line.item_id %}" aria-label="Remove from cart">{% endif %}<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+    <output aria-live="polite"><span class="visually-hidden">Quantity in cart: </span>{{ line.qty }}</output>
+    <button data-step="plus" type="submit" form="cart-step-form" formaction="{% url 'orders:cart_update' line.item_id %}" name="quantity" value="{{ line.qty|add:'1' }}" aria-label="Add one more" {% if line.qty >= max_qty %}disabled title="Maximum for this item"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+  </div>
+  {% else %}
+  <form class="qty-pill" method="post" action="{% url 'orders:cart_update' line.item_id %}" data-cart-form aria-label="{{ product_name }} in your cart">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    {% if line.qty > 1 %}<button data-step="minus" type="submit" name="quantity" value="{{ line.qty|add:'-1' }}" aria-label="Remove one {{ product_name }}">{% else %}<button data-step="minus" type="submit" formaction="{% url 'orders:cart_remove' line.item_id %}" aria-label="Remove {{ product_name }} from cart">{% endif %}<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+    <output aria-live="polite"><span class="visually-hidden">Quantity in cart: </span>{{ line.qty }}</output>
+    <button data-step="plus" type="submit" name="quantity" value="{{ line.qty|add:'1' }}" aria-label="Add one more {{ product_name }}" {% if line.qty >= max_qty %}disabled title="Maximum for this item"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+  </form>
+  {% endif %}
+{% elif mode != "detail" %}
+  <form method="post" action="{% url 'orders:cart_add' %}" data-cart-form>{% csrf_token %}
+    <input type="hidden" name="variant" value="{{ variant_id }}"><input type="hidden" name="next" value="{{ next_url }}">
+    <button class="btn btn-primary btn-sm btn-block" type="submit" data-step="add">Add to cart</button>
+  </form>
+{% endif %}

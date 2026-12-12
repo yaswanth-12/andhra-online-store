@@ -77,3 +77,12 @@ def half(value):
         return Decimal(value) / 2
     except (InvalidOperation, TypeError, ValueError):
         return value
+
+
+@register.filter
+def cap(value, limit):
+    """The smaller of two numbers: {{ stock|cap:20 }}."""
+    try:
+        return min(int(value), int(limit))
+    except (TypeError, ValueError):
+        return limit

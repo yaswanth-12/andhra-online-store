@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -21,7 +22,7 @@ from locations.models import DeliverySlot
 from locations.session import current_pin
 
 from . import payments, services
-from .cart import MAX_QTY_PER_LINE, get_cart
+from .cart import MAX_QTY_PER_LINE, cart_count, get_cart
 from .forms import CheckoutForm, CustomerRequestForm
 from .models import CartItem, Coupon, CustomerRequest, Order, OrderStatus, PaymentAttempt, PaymentStatus
 from .pricing import compute_cart
@@ -61,6 +62,31 @@ def _qty(value, default=1):
         return default
 
 
+def _wants_json(request):
+    return request.headers.get("X-Requested-With") == "fetch" or "application/json" in request.headers.get("Accept", "")
+
+
+def _line_max(offer):
+    stock = getattr(offer, "stock", 0) or 0
+    return max(1, min(MAX_QTY_PER_LINE, stock)) if stock else MAX_QTY_PER_LINE
+
+
+def _widget_json(request, variant, item, offer=None, message="", ok=True, status=200):
+    """What the page needs to redraw one Add / − qty + control without reloading."""
+    if offer is None:
+        offer = offers_for_variants([variant], current_pin(request))[variant.id]
+    mode = "detail" if request.POST.get("widget", request.GET.get("widget")) == "detail" else "card"
+    ctx = {
+        "variant_id": variant.id, "line": {"qty": item.quantity, "item_id": item.id} if item else None,
+        "max_qty": _line_max(offer), "mode": mode, "next_url": safe_next(request, variant.product.get_absolute_url()),
+        "product_name": variant.product.name,
+    }
+    return JsonResponse({
+        "ok": ok, "message": message, "variant": variant.id, "quantity": item.quantity if item else 0,
+        "cart_count": cart_count(request), "html": render_to_string("partials/cart_widget.html", ctx, request),
+    }, status=status)
+
+
 @require_POST
 def cart_add(request):
     """Server-side gate: nothing gets into the cart unless deliverable to the current PIN (C4 5, 6)."""
@@ -69,44 +95,70 @@ def cart_add(request):
     back = safe_next(request, variant.product.get_absolute_url())
     qty = _qty(request.POST.get("quantity"))
     offer = offers_for_variants([variant], pinfo)[variant.id]
+    ajax = _wants_json(request) and not request.POST.get("buy_now")
     if not offer.available:
-        messages.error(request, offer.reason or "This product cannot be delivered to your PIN code.")
+        msg = offer.reason or "This product cannot be delivered to your PIN code."
+        if ajax:
+            return JsonResponse({"ok": False, "message": msg, "cart_count": cart_count(request)}, status=400)
+        messages.error(request, msg)
         return redirect(back)
     cart = get_cart(request, create=True)
     item = CartItem.objects.filter(cart=cart, variant=variant).first()
     new_qty = min((item.quantity if item else 0) + qty, MAX_QTY_PER_LINE, offer.stock)
     if new_qty < 1:
+        if ajax:
+            return JsonResponse({"ok": False, "message": "This product is out of stock.", "cart_count": cart_count(request)}, status=400)
         messages.error(request, "This product is out of stock.")
         return redirect(back)
     if item:
         item.quantity = new_qty
         item.save(update_fields=["quantity"])
     else:
-        CartItem.objects.create(cart=cart, variant=variant, quantity=new_qty)
+        item = CartItem.objects.create(cart=cart, variant=variant, quantity=new_qty)
     if request.POST.get("buy_now"):
         return redirect("orders:checkout")
-    messages.success(request, f"Added {variant.product.name} ({variant.label}) to your cart.")
+    msg = f"Added {variant.product.name} ({variant.label}) to your cart."
+    if ajax:
+        return _widget_json(request, variant, item, offer, message=msg)
+    messages.success(request, msg)
     return redirect(back)
 
 
 @require_POST
 def cart_update(request, item_id):
     cart = get_cart(request)
-    item = get_object_or_404(CartItem, pk=item_id, cart=cart) if cart else None
+    item = get_object_or_404(CartItem.objects.select_related("variant__product"), pk=item_id, cart=cart) if cart else None
     if item is None:
         raise Http404
-    item.quantity = _qty(request.POST.get("quantity"), item.quantity)
+    offer = offers_for_variants([item.variant], current_pin(request))[item.variant_id]
+    item.quantity = min(_qty(request.POST.get("quantity"), item.quantity), _line_max(offer))
     item.save(update_fields=["quantity"])
-    return redirect("orders:cart")
+    if _wants_json(request):
+        return _widget_json(request, item.variant, item, offer)
+    return redirect(safe_next(request, reverse("orders:cart")))
 
 
 @require_POST
 def cart_remove(request, item_id):
     cart = get_cart(request)
-    if cart:
-        CartItem.objects.filter(pk=item_id, cart=cart).delete()
+    item = CartItem.objects.select_related("variant__product").filter(pk=item_id, cart=cart).first() if cart else None
+    variant = item.variant if item else None
+    if item:
+        item.delete()
+    if _wants_json(request):
+        if variant is None:
+            return JsonResponse({"ok": False, "message": "That item is no longer in your cart.", "cart_count": cart_count(request)}, status=404)
+        return _widget_json(request, variant, None, message="Removed from your cart.")
     messages.info(request, "Item removed from your cart.")
-    return redirect("orders:cart")
+    return redirect(safe_next(request, reverse("orders:cart")))
+
+
+def cart_widget(request):
+    """The control for one pack size (used when the customer switches pack size on a product page)."""
+    variant = get_object_or_404(Variant.objects.select_related("product"), pk=request.GET.get("variant"))
+    cart = get_cart(request)
+    item = CartItem.objects.filter(cart=cart, variant=variant).first() if cart else None
+    return _widget_json(request, variant, item)
 
 
 @require_POST

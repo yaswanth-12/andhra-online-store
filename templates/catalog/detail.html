@@ -29,15 +29,16 @@
         {% if not pinfo.is_active %}{% include "partials/notify_form.html" %}{% endif %}
       {% endif %}
 
-      <form method="post" action="{% url 'orders:cart_add' %}" data-buy-form>
+      <form method="post" action="{% url 'orders:cart_add' %}" data-buy-form data-cart-form>
         {% csrf_token %}
+        <input type="hidden" name="widget" value="detail">
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <fieldset class="variant-options">
           <legend class="visually-hidden">Pack size</legend>
           {% for o in offers %}
           <label class="{% if pinfo.is_set and not o.available %}nd{% endif %}">
             <input type="radio" name="variant" value="{{ o.variant.id }}" {% if o.variant.id == selected.variant.id %}checked{% endif %}
-                   data-available="{{ o.available|yesno:'1,0' }}" data-reason="{{ o.reason }}" data-stock="{{ o.stock }}"
+                   data-available="{{ o.available|yesno:'1,0' }}" data-in-cart="{% with l=cart_lines|get_item:o.variant.id %}{{ l.qty|default:0 }}{% endwith %}" data-reason="{{ o.reason }}" data-stock="{{ o.stock }}"
                    data-price="{% if o.price is not None %}{{ o.price|inr }}{% endif %}" data-mrp="{% if o.mrp and o.price and o.mrp > o.price %}{{ o.mrp|inr }}{% endif %}">
             {{ o.variant.label }}
             <small>{% if o.price is not None %}{{ o.price|inr }}{% else %}&nbsp;{% endif %}{% if pinfo.is_set and not o.available %} · Not deliverable{% endif %}</small>
@@ -53,13 +54,18 @@
         {% endif %}
         <p class="nd-reason small" data-reason-out {% if selected.available or not pinfo.is_set %}hidden{% endif %}>{{ selected.reason }}</p>
 
-        <div class="buy-row">
+        {% with line=cart_lines|get_item:selected.variant.id %}
+        <div class="buy-row{% if line %} in-cart{% endif %}" data-buy-row data-widget-url="{% url 'orders:cart_widget' %}">
           <div class="qty"><label for="qty" class="visually-hidden">Quantity</label>
             <select id="qty" name="quantity">{% for n in "123456789"|make_list %}<option>{{ n }}</option>{% endfor %}<option>10</option></select></div>
-          <button class="btn btn-primary" type="submit" data-buy-btn {% if not selected.available %}disabled aria-disabled="true"{% endif %}>Add to cart</button>
+          <button class="btn btn-primary add-btn" type="submit" data-step="add" data-buy-btn {% if not selected.available %}disabled aria-disabled="true"{% endif %}>Add to cart</button>
+          <div class="cart-slot" data-cart-slot>{% if line %}{% include "partials/cart_widget.html" with variant_id=selected.variant.id max_qty=selected.stock|cap:20 mode="detail" product_name=product.name %}{% endif %}</div>
           <button class="btn btn-gold" type="submit" name="buy_now" value="1" data-buy-btn {% if not selected.available %}disabled aria-disabled="true"{% endif %}>Buy now</button>
         </div>
+        <p class="in-cart-note small" data-in-cart-note {% if not line %}hidden{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> In your cart. <a href="{% url 'orders:cart' %}">View cart</a></p>
+        {% endwith %}
       </form>
+      <form id="cart-step-form" method="post" action="{% url 'orders:cart' %}" data-cart-form hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="widget" value="detail"></form>
       {% if user.is_authenticated %}
       <form method="post" action="{% url 'catalog:favourite' product.slug %}" style="margin-top:.75rem">{% csrf_token %}
         <button class="btn btn-ghost btn-sm" type="submit" aria-pressed="{{ is_favourite|yesno:'true,false' }}">{% if is_favourite %}&#9829; Saved to favourites{% else %}&#9825; Save to favourites{% endif %}</button>

@@ -33,6 +33,14 @@ def cart_count(request):
     return sum(cart.items.values_list("quantity", flat=True))
 
 
+def cart_lines(request):
+    """{variant_id: {"qty": n, "item_id": id}} for the current cart, so product cards can show a stepper."""
+    cart = get_cart(request)
+    if not cart:
+        return {}
+    return {v: {"qty": q, "item_id": i} for i, v, q in cart.items.values_list("id", "variant_id", "quantity")}
+
+
 @transaction.atomic
 def merge_session_cart(cart_id, user):
     """Move a guest cart into the customer's cart when they sign in."""

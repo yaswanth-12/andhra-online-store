@@ -8,6 +8,7 @@ urlpatterns = [
     path("cart/add/", views.cart_add, name="cart_add"),
     path("cart/item/<int:item_id>/", views.cart_update, name="cart_update"),
     path("cart/item/<int:item_id>/remove/", views.cart_remove, name="cart_remove"),
+    path("cart/widget/", views.cart_widget, name="cart_widget"),
     path("cart/coupon/", views.cart_coupon, name="cart_coupon"),
     path("checkout/", views.checkout, name="checkout"),
     path("orders/<str:number>/<str:token>/", views.order_detail, name="detail"),
