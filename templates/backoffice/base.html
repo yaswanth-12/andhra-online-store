@@ -8,7 +8,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="staff-shell">
   <nav class="staff-nav" aria-label="Back office">
-    <span class="brand-name">{{ site.store_name }}<small>Back office</small></span>
+    <div class="nav-top"><span class="brand-name">{{ site.store_name }}<small>Back office</small></span><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="bo-nav-links">Menu</button></div>
     {% include "backoffice/_nav_links.html" %}
   </nav>
   {% include "backoffice/_nav_scroll.html" %}

@@ -1,5 +1,5 @@
 <nav class="staff-nav-admin" id="nav-sidebar" aria-label="Back office">
-  <a class="brand-name" href="{% if user.is_staff %}{% url 'backoffice:dashboard' %}{% else %}{% url 'admin:index' %}{% endif %}">{{ site.store_name|default:"Andhra Online Store" }}<small>Back office</small></a>
+  <div class="nav-top"><a class="brand-name" href="{% if user.is_staff %}{% url 'backoffice:dashboard' %}{% else %}{% url 'admin:index' %}{% endif %}">{{ site.store_name|default:"Andhra Online Store" }}<small>Back office</small></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="bo-nav-links">Menu</button></div>
   {% include "backoffice/_nav_links.html" %}
   <details class="all-records"{% if request.path == "/backoffice/" %} open{% endif %}>
     <summary>All records</summary>

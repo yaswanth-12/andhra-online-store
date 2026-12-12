@@ -26,7 +26,7 @@
       <td><span class="status-pill {{ o.status }}">{{ o.get_status_display }}</span><br><span class="small muted">{{ o.get_payment_status_display }}</span></td>
       <td>{{ o.ship_name }}<br><span class="small muted">{{ o.ship_phone }}</span></td>
       <td>{{ o.pincode.code }}<br><span class="small muted">{{ o.pincode.area_name }}</span></td>
-      <td>{{ o.due_date|date:"d M"|default:"-" }}</td>
+      <td class="nowrap">{{ o.due_date|date:"d M"|default:"-" }}</td>
       <td>{{ o.assigned_staff|default:o.courier_name|default:"-" }}</td>
       <td class="num">{{ o.grand_total|inr }}</td>
     </tr>

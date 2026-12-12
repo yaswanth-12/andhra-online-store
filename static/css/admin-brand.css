@@ -210,8 +210,8 @@ body.bo-admin fieldset.module details[open] > summary h2::after { content: "Hide
 body.bo-admin .datetimeshortcuts { font-size: 0; display: inline-flex; align-items: center; gap: .55rem; margin-left: .6rem; vertical-align: middle; }
 body.bo-admin .datetimeshortcuts a { font: 700 .85rem/1 var(--font-body); color: var(--maroon); }
 body.bo-admin .datetimeshortcuts .date-icon, body.bo-admin .datetimeshortcuts .clock-icon { width: 18px; height: 18px; background-size: 18px auto; opacity: .75; }
-body.bo-admin p.datetime { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin: 0; line-height: 2.6; }
-body.bo-admin p.datetime label { width: 3.2rem !important; min-width: 0; padding: 0; font-weight: 600; color: var(--brown-muted); }
+body.bo-admin p.datetime { margin: 0; line-height: 2.8; color: var(--brown-muted); font-weight: 600; font-size: .9rem; }
+body.bo-admin p.datetime input { margin-left: .4rem; }
 body.bo-admin .timezonewarning { display: block; color: var(--brown-muted); font-size: .8rem; }
 body.bo-admin input.vDateField, body.bo-admin input.vTimeField { width: 9.5rem; }
 /* Password: a clear sentence and a button instead of the hash */
@@ -221,3 +221,17 @@ body.bo-admin .pw-summary .button { padding: .45rem 1rem; }
 /* Two-list pickers */
 body.bo-admin .selector .selector-available h2, body.bo-admin .selector .selector-chosen h2, body.bo-admin .selector-available-title, body.bo-admin .selector-chosen-title { font: 700 .9rem/1.3 var(--font-body); }
 body.bo-admin .selector-chooseall, body.bo-admin .selector-clearall { font-size: .85rem; font-weight: 700; }
+body.bo-admin, body.bo-admin h1, body.bo-admin h2, body.bo-admin h3 { font-variant-numeric: lining-nums; }
+body.bo-admin .submit-row input[type=submit], body.bo-admin .submit-row a.deletelink { font: 700 .93rem/1.2 var(--font-body); padding: .6rem 1.15rem; height: auto; }
+body.bo-admin .submit-row input.default { background: var(--maroon); }
+
+/* Phone: the back-office menu folds behind a Menu button */
+.nav-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.nav-toggle { display: none; }
+@media (max-width: 979px) {
+  .nav-toggle { display: inline-flex; align-items: center; gap: .4rem; background: rgba(255,255,255,.1); color: #EEE; border: 1px solid #555; border-radius: 8px; padding: .4rem .8rem; font: 700 .9rem/1.2 var(--font-body); cursor: pointer; }
+  .nav-top .brand-name { margin-bottom: 0 !important; }
+  .staff-nav > ul, .staff-nav-admin > ul, .staff-nav-admin .all-records { display: none !important; }
+  .staff-nav.nav-open > ul, .staff-nav-admin.nav-open > ul { display: flex !important; margin-top: .75rem; }
+}
+@media (min-width: 980px) and (max-width: 1199px) { body.bo-admin #nav-sidebar, body.bo-admin .main > #nav-sidebar, body.bo-admin .main.shifted > #nav-sidebar { flex-basis: 200px; width: 200px; } .staff-nav-admin > ul a { font-size: .88rem; } }

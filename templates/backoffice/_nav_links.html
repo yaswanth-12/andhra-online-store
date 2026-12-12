@@ -1,5 +1,5 @@
 {% with n=request.resolver_match.url_name p=perms %}
-<ul>
+<ul id="bo-nav-links">
   {% if p.orders.view_dashboard %}<li><a href="{% url 'backoffice:dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>{% endif %}
   {% if p.orders.view_order %}<li><a href="{% url 'backoffice:orders' %}" {% if n == 'orders' or n == 'order' %}aria-current="page"{% endif %}>Orders</a></li>{% endif %}
   {% if p.orders.plan_routes %}<li><a href="{% url 'backoffice:map' %}" {% if n == 'map' %}aria-current="page"{% endif %}>Order map</a></li>

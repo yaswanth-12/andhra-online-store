@@ -9,6 +9,12 @@
     var top = cur.offsetTop - nav.scrollTop, h = nav.clientHeight;
     if (top < 0 || top + cur.offsetHeight > h) nav.scrollTop = cur.offsetTop - h / 3;
   }
+  var tg = nav.querySelector(".nav-toggle");
+  if (tg) tg.addEventListener("click", function () {
+    var open = nav.classList.toggle("nav-open");
+    tg.setAttribute("aria-expanded", open ? "true" : "false");
+    tg.textContent = open ? "Close" : "Menu";
+  });
   function save() { try { sessionStorage.setItem(key, nav.scrollTop); } catch (e) {} }
   nav.addEventListener("click", save);
   window.addEventListener("pagehide", save);

@@ -10,5 +10,5 @@
 .ph-grid div { min-width: 0; }
 .ph-grid dt { font-weight: 800; font-size: .88rem; color: var(--brown); }
 .ph-grid dd { margin: .1rem 0 0; font-size: .86rem; color: var(--brown-muted); line-height: 1.45; }
-@media (max-width: 640px) { .page-help > summary { flex-wrap: wrap; } .ph-toggle { margin-left: 2rem; } .ph-grid { padding-left: .9rem; } }
+@media (max-width: 640px) { .page-help > summary { flex-wrap: wrap; } .ph-intro { flex: 1 1 calc(100% - 2.2rem); } .ph-toggle { margin-left: 2rem; } .ph-grid { padding-left: .9rem; } }
 @media print { .page-help { display: none; } }
