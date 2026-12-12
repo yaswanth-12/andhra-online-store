@@ -1,4 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Recipes · {{ site.store_name }}{% endblock %}
 {% block content %}<div class="container"><h1>Recipes and stories</h1>
-<div class="product-grid">{% for p in posts %}<article class="product-card"><div class="body"><p class="meta">{{ p.get_kind_display }}</p><h3><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h3><p class="small">{{ p.summary }}</p></div></article>{% empty %}<p>Coming soon.</p>{% endfor %}</div></div>{% endblock %}
+<p class="muted" style="margin-top:-.25rem">Recipes from Andhra kitchens and stories behind what we make.</p>
+<div class="post-grid">{% for p in posts %}<article class="post-card">
+  <a class="post-media{% if not p.image %} kind-{{ p.kind }}{% endif %}" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true">{% if p.image %}<img src="{{ p.image.url }}" alt="" loading="lazy">{% else %}<span>{{ p.get_kind_display }}</span>{% endif %}</a>
+  <div class="post-body"><p class="meta">{{ p.get_kind_display }}{% if p.published_at %} · {{ p.published_at|date:"d M Y" }}{% endif %}</p>
+  <h3><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h3><p class="small muted">{{ p.summary }}</p>
+  <a class="read-more" href="{{ p.get_absolute_url }}">Read {% if p.kind == "recipe" %}recipe{% else %}more{% endif %} &rarr;</a></div>
+</article>{% empty %}<div class="card"><p>New recipes are coming soon.</p></div>{% endfor %}</div></div>{% endblock %}

@@ -71,7 +71,7 @@
         <button class="btn btn-ghost btn-sm" type="submit" aria-pressed="{{ is_favourite|yesno:'true,false' }}">{% if is_favourite %}&#9829; Saved to favourites{% else %}&#9825; Save to favourites{% endif %}</button>
       </form>
       {% endif %}
-      {% if pinfo.is_active %}<p class="small muted">Delivery to {{ pinfo.code }}: usually {{ pinfo.pin.promise_days }} working day{{ pinfo.pin.promise_days|pluralize }}.</p>{% endif %}
+      {% if pinfo.is_active %}<p class="small muted" style="margin-top:.75rem">Delivery to {{ pinfo.code }}: usually {{ pinfo.pin.promise_days }} working day{{ pinfo.pin.promise_days|pluralize }}.</p>{% endif %}
 
       <div class="facts">
         <details open><summary>Ingredients and allergens</summary>
