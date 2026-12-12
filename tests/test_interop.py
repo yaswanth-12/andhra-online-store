@@ -789,7 +789,7 @@ class CustomerMapPin(TestCase):
         p.save()
 
     def test_pin_from_checkout_is_used_for_the_map_and_not_geocoded(self):
-        o = paid_order(self.client, self.w, latitude="17.449123", longitude="78.392456")
+        o = paid_order(self.client, self.w, address_mode="location", latitude="17.449123", longitude="78.392456")
         self.assertEqual((str(o.latitude), str(o.longitude)), ("17.449123", "78.392456"))
         self.assertEqual(o.location_source, "customer")
         self.assertEqual(o.geocode_status, "ok")
@@ -800,18 +800,19 @@ class CustomerMapPin(TestCase):
         self.assertAlmostEqual(pin["lat"], 17.449123, places=5)
 
     def test_far_pin_is_flagged_and_bad_pin_is_ignored(self):
-        far = paid_order(self.client, self.w, latitude="17.6", longitude="78.6")
+        far = paid_order(self.client, self.w, address_mode="location", latitude="17.6", longitude="78.6")
         self.assertEqual(far.geocode_status, "far")
         self.assertTrue(far.needs_review)
-        outside = paid_order(self.client, self.w, latitude="51.5", longitude="-0.1")
-        self.assertNotEqual(outside.location_source, "customer")
+        before = Order.objects.count()
+        self.client.post("/checkout/", dict(CHECKOUT, address_mode="location", latitude="51.5", longitude="-0.1"))
+        self.assertEqual(Order.objects.count(), before)  # location chosen but no usable pin: asked again
 
     def test_saved_address_keeps_its_pin_for_the_next_order(self):
         from accounts.models import Address, User
 
         u = User.objects.create_user(email="pinny@example.com", password="x-Pass-1234")
         self.client.force_login(u)
-        paid_order(self.client, self.w, latitude="17.4491", longitude="78.3925", save_address="on")
+        paid_order(self.client, self.w, address_mode="location", latitude="17.4491", longitude="78.3925", save_address="on")
         a = Address.objects.get(user=u)
         self.assertEqual(str(a.latitude), "17.449100")
         o2 = paid_order(self.client, self.w, saved_address=str(a.pk))
@@ -851,3 +852,30 @@ class CheckoutOffersMapPin(TestCase):
         page = self.client.get("/checkout/")
         self.assertContains(page, "Use my current location")
         self.assertContains(page, 'name="latitude"')
+
+
+@override_settings(PAYMENT_GATEWAY="mock")
+class CheckoutAddressChoice(TestCase):
+    def setUp(self):
+        self.w = make_world()
+        p = self.w["active"]
+        p.centroid_lat, p.centroid_lng = Decimal("17.448"), Decimal("78.391")
+        p.save()
+
+    def test_both_options_are_offered(self):
+        self.client.post("/pincode/", {"pincode": "500081"})
+        self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 1})
+        page = self.client.get("/checkout/")
+        self.assertContains(page, "Type my full address")
+        self.assertContains(page, 'name="address_mode" value="location"')
+
+    def test_typed_address_ignores_any_stray_pin(self):
+        o = paid_order(self.client, self.w, address_mode="type", latitude="17.6", longitude="78.6")
+        self.assertEqual(o.location_source, "geocoder")
+
+    def test_location_choice_needs_a_pin(self):
+        self.client.post("/pincode/", {"pincode": "500081"})
+        self.client.post("/cart/add/", {"variant": self.w["variant"].id, "quantity": 1})
+        r = self.client.post("/checkout/", dict(CHECKOUT, address_mode="location"))
+        self.assertContains(r, "Share your location or drop the pin")
+        self.assertFalse(Order.objects.exists())

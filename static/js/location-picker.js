@@ -78,6 +78,7 @@
       meBtn.disabled = true; say("Finding you... allow location access if your browser asks.");
       navigator.geolocation.getCurrentPosition(function (pos) {
         meBtn.disabled = false;
+        meBtn.lastChild.textContent = " Find my location again";
         place(pos.coords.latitude, pos.coords.longitude, 17);
         if (pos.coords.accuracy > 150) say("Location found, but only to about " + Math.round(pos.coords.accuracy) + " m. Drag the pin to your building.", "warn");
       }, function (err) {
@@ -94,5 +95,29 @@
     });
     // Editing a saved address that already has a pin: show it.
     if (latIn.value && lngIn.value) { place(latIn.value, lngIn.value, 17); say("This address has a map pin. Drag it if it is not right.", ""); }
+  });
+})();
+
+// Checkout: the customer chooses "Type my full address" or "Use my current location".
+(function () {
+  "use strict";
+  document.querySelectorAll("[data-address-mode]").forEach(function (wrap) {
+    var form = wrap.closest("form");
+    var radios = wrap.querySelectorAll("input[name=address_mode]");
+    function apply(start) {
+      var chosen = wrap.querySelector("input[name=address_mode]:checked");
+      var mode = chosen ? chosen.value : "type";
+      wrap.dataset.addressMode = mode;
+      var lat = form.querySelector("[name=latitude]"), lng = form.querySelector("[name=longitude]");
+      if (mode === "type") {
+        // A typed address is delivered by its text, so forget any pin.
+        if (lat) lat.value = ""; if (lng) lng.value = "";
+      } else if (!start && lat && !lat.value) {
+        var me = wrap.querySelector("[data-locate-me]");
+        if (me) me.click();
+      }
+    }
+    radios.forEach(function (r) { r.addEventListener("change", function () { apply(false); }); });
+    apply(true);
   });
 })();

@@ -22,6 +22,8 @@ class CheckoutForm(forms.Form):
     city = forms.CharField(max_length=60, required=False, widget=forms.TextInput(attrs={"autocomplete": "address-level2"}))
     state = forms.ChoiceField(choices=STATES, required=False)
     pincode = forms.CharField(label="PIN code", max_length=6, required=False, widget=forms.TextInput(attrs={"autocomplete": "postal-code", "inputmode": "numeric"}))
+    address_mode = forms.ChoiceField(choices=[("type", "Type my full address"), ("location", "Use my current location")],
+                                     required=False, initial="type", widget=forms.RadioSelect)
     latitude = forms.DecimalField(required=False, max_digits=9, decimal_places=6, widget=forms.HiddenInput)
     longitude = forms.DecimalField(required=False, max_digits=9, decimal_places=6, widget=forms.HiddenInput)
     save_address = forms.BooleanField(required=False, initial=True, label="Save this address to my account")
@@ -88,8 +90,12 @@ class CheckoutForm(forms.Form):
                 "landmark": data.get("landmark", ""), "city": data["city"], "state": data["state"], "pincode": data["pincode"],
             }
             lat, lng = data.get("latitude"), data.get("longitude")
-            if lat is not None and lng is not None and in_india(lat, lng):
-                data["address"].update(latitude=lat, longitude=lng)  # the customer's own map pin
+            if data.get("address_mode") == "location":
+                if lat is not None and lng is not None and in_india(lat, lng):
+                    data["address"].update(latitude=lat, longitude=lng)  # the customer's own map pin
+                else:
+                    self.add_error("latitude", "Share your location or drop the pin on the map, or choose Type my full address.")
+                    del data["address"]
         return data
 
 

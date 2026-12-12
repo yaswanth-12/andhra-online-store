@@ -36,8 +36,24 @@
               {% for e in form.saved_address.errors %}<p class="error">{{ e }}</p>{% endfor %}
             </fieldset>
           {% endif %}
-          <div class="address-new" data-new-address>
-            {% include "partials/location_picker.html" %}{{ form.latitude }}{{ form.longitude }}
+          <div class="address-new" data-new-address data-address-mode="{{ form.address_mode.value|default:'type' }}">
+            <fieldset class="field mode-choice" style="border:0;padding:0"><legend>How would you like to give your address?</legend>
+              <div class="mode-cards">
+                <label class="mode-card"><input type="radio" name="address_mode" value="type" {% if form.address_mode.value != "location" %}checked{% endif %}>
+                  <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16M4 11h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
+                  <span><strong>Type my full address</strong><span class="small">House number, street, area, city and PIN code.</span></span></label>
+                <label class="mode-card"><input type="radio" name="address_mode" value="location" {% if form.address_mode.value == "location" %}checked{% endif %}>
+                  <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg></span>
+                  <span><strong>Use my current location</strong><span class="small">Share your location and drop a pin. We fill in the area, city and PIN code; you add your house number.</span></span></label>
+              </div>
+              {% for e in form.address_mode.errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+            </fieldset>
+            <div class="mode-location-only">
+              {% include "partials/location_picker.html" %}
+              {% for e in form.latitude.errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+              <p class="small muted mode-step">Now add the details the map cannot know, and check what we filled in.</p>
+            </div>
+            {{ form.latitude }}{{ form.longitude }}
             <div class="grid-2">{% include "partials/field.html" with field=form.full_name %}{% include "partials/field.html" with field=form.ship_phone %}</div>
             {% include "partials/field.html" with field=form.line1 %}
             {% include "partials/field.html" with field=form.line2 %}

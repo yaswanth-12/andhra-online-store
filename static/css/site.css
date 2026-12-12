@@ -470,3 +470,15 @@ tr.dragging { opacity: .5; background: var(--cream); }
 .locate-panel { margin-top: .7rem; }
 .locate-map { height: 260px; border-radius: 10px; border: 1px solid var(--line); z-index: 0; }
 .locate-foot { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-top: .35rem; color: var(--brown-muted); }
+/* Checkout: choose how to give the address */
+.mode-cards { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.mode-card { display: flex; gap: .7rem; align-items: flex-start; border: 1.5px solid var(--line); background: var(--white); padding: .85rem .95rem; border-radius: 12px; cursor: pointer; }
+.mode-card:has(input:checked) { border-color: var(--maroon); box-shadow: 0 0 0 2px rgba(122, 31, 31, .15); background: #FFF9F2; }
+.mode-card input { accent-color: var(--maroon); margin-top: .35rem; flex: none; }
+.mode-card .small { display: block; color: var(--brown-muted); font-weight: 400; margin-top: .15rem; line-height: 1.45; }
+.mode-icon { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--cream-deep); color: var(--maroon); display: grid; place-items: center; }
+.mode-choice { margin-bottom: 1rem; }
+[data-address-mode="type"] .mode-location-only { display: none; }
+[data-address-mode="location"] .locate { border-style: solid; }
+.mode-step { margin: -.4rem 0 .9rem; }
+.mode-cards label.mode-card { display: flex; flex-direction: row; font-weight: 600; margin: 0; }
