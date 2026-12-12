@@ -1,7 +1,7 @@
-<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="Show or hide the menu"></button>
-<nav class="sticky staff-nav-admin" id="nav-sidebar" aria-label="Back office">
+<nav class="staff-nav-admin" id="nav-sidebar" aria-label="Back office">
+  <a class="brand-name" href="{% if user.is_staff %}{% url 'backoffice:dashboard' %}{% else %}{% url 'admin:index' %}{% endif %}">{{ site.store_name|default:"Andhra Online Store" }}<small>Back office</small></a>
   {% include "backoffice/_nav_links.html" %}
-  <details class="all-records"{% if not opts or opts.model_name not in "product banner post coupon holiday user auditlog sitesettings" %} open{% endif %}>
+  <details class="all-records"{% if request.path == "/backoffice/" %} open{% endif %}>
     <summary>All records</summary>
     <p class="all-records-help">Every kind of record, including pack sizes, categories, stock batches and reviews.</p>
     <input type="search" id="nav-filter" placeholder="Filter records" aria-label="Filter records">

@@ -1,2 +1,7 @@
-{% extends "admin/change_form.html" %}{% load bo_help %}
+{% extends "admin/change_form.html" %}{% load bo_help admin_urls %}
+{% block content_title %}
+{% if opts.model_name != "sitesettings" and has_view_permission %}<a class="back-link" href="{% url opts|admin_urlname:'changelist' %}">&larr; {% bo_section_title opts %}</a>{% endif %}
+<h1>{% if opts.model_name == "sitesettings" %}Settings{% elif add %}Add {{ opts.verbose_name }}{% elif original %}{{ original|truncatechars:70 }}{% else %}{{ title }}{% endif %}</h1>
+{% endblock %}
+{% block content_subtitle %}{% endblock %}
 {% block object-tools %}{{ block.super }}<div class="help-clear"></div>{% with help_key=opts.app_label|add:"."|add:opts.model_name %}{% page_help help_key %}{% endwith %}{% endblock %}

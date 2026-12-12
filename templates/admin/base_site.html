@@ -1,4 +1,8 @@
 {% extends "admin/base.html" %}{% load static %}
+{% comment %}
+Record screens (Django admin) use the same shell as the back office: the dark side menu with the
+store name at the top, no separate header or breadcrumb bar, and the same page title style.
+{% endcomment %}
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} · {{ site.store_name|default:"Back office" }}{% endblock %}
 {% block extrastyle %}{{ block.super }}
 <link rel="icon" href="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/logo.svg' %}{% endif %}">
@@ -8,7 +12,7 @@
 {% with css=site.brand_css %}{% if css %}<style>{{ css|safe }}</style>{% endif %}{% endwith %}
 <script src="{% static 'js/page-help.js' %}" defer></script>
 {% endblock %}
-{% block branding %}
-<div id="site-name"><a href="{% if user.is_staff %}{% url 'backoffice:dashboard' %}{% else %}{% url 'admin:index' %}{% endif %}">{{ site.store_name|default:"Andhra Online Store" }}<small>Back office</small></a></div>
-{% endblock %}
-{% block nav-global %}{% endblock %}
+{% block bodyclass %}{{ block.super }} bo-admin{% endblock %}
+{% block header %}{% if not user.is_authenticated or not user.is_staff %}<header id="header"><div id="branding"><div id="site-name">{{ site.store_name|default:"Andhra Online Store" }}<small>Back office</small></div></div></header>{% endif %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block footer %}{% endblock %}
