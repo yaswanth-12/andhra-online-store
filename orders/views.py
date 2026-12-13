@@ -407,12 +407,18 @@ def _get_order(request, number, token):
 
 
 def _clear_cart_after_payment(request, order):
-    if order.payment_status == PaymentStatus.PAID and request.session.get("last_order") == order.number:
-        cart = get_cart(request)
-        if cart:
-            cart.items.all().delete()
-            cart.coupon = None
-            cart.save(update_fields=["coupon"])
+    """Empty the cart once the order is paid. Failed, cancelled and expired payments never reach here.
+
+    The webhook already does this when it confirms the payment; this repeats it for the owner who
+    lands on the order page, which covers a session that changed on the way and a cart that was
+    refilled from the browser copy. Only lines added before the order was placed are removed.
+    """
+    if order.payment_status != PaymentStatus.PAID:
+        return
+    owner = request.user.is_authenticated and order.user_id == request.user.id
+    if owner or request.session.get("last_order") == order.number:
+        services._empty_paid_cart(order)
+    if request.session.get("last_order") == order.number:
         request.session.pop("last_order", None)
 
 

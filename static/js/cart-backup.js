@@ -8,6 +8,8 @@
   if (!el || !window.localStorage || !window.fetch) return;
   var state; try { state = JSON.parse(el.textContent); } catch (e) { return; }
   try {
+    // A paid order has just been shown: the browser copy of the cart must not refill it later.
+    if (document.querySelector("[data-order-paid]")) { localStorage.removeItem(KEY); return; }
     if (!state.auth) {
       if (state.lines.length) {
         localStorage.setItem(KEY, JSON.stringify({ lines: state.lines, pin: state.pin || "", cart: state.cart, at: Date.now() }));
