@@ -1,0 +1,24 @@
+Third-party notice
+==================
+
+The security rule files under this directory (*.md) are copied from:
+
+  TikiTribe / claude-secure-coding-rules
+  https://github.com/TikiTribe/claude-secure-coding-rules
+  Commit f644d862f89f926537591d64439c067b1e066ffe (2026-05-01)
+
+They are licensed under the MIT License, Copyright (c) 2025 TikiTribe.
+The full licence text is in the LICENSE file next to this notice.
+
+Changes from the upstream files
+-------------------------------
+- The rule text itself is unchanged (byte-for-byte identical to upstream).
+- All files except _core/owasp-2025.md have a short YAML frontmatter block
+  with a `paths:` list prepended, so Claude Code loads each rule only when
+  it works on matching files (Python, templates, JavaScript, Docker files).
+  _core/owasp-2025.md has no frontmatter and loads in every session.
+- The folder layout mirrors upstream's rules/ directory, so the
+  "Prerequisites" references inside the files (e.g. rules/_core/owasp-2025.md)
+  map to .claude/rules/... in this repository.
+
+To update: re-copy the same files from upstream and keep the frontmatter.

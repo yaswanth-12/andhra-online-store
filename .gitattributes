@@ -8,3 +8,5 @@ deploy/Caddyfile text eol=lf
 *.ps1       text eol=crlf
 *.bat       text eol=crlf
 *.cmd       text eol=crlf
+# Claude Code security rules: keep LF so their YAML frontmatter parses the same everywhere
+.claude/**/*.md text eol=lf
