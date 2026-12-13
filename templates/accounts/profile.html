@@ -5,11 +5,24 @@
   {% include "accounts/_nav.html" %}
   <section class="card" style="max-width:560px">
     <h1>Profile</h1>
+    <p class="small muted account-id">Account ID <strong>{{ user.account_id }}</strong></p>
     <form method="post">{% csrf_token %}
       {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors.0 }}</div>{% endif %}
       {% for field in form %}{% include "partials/field.html" %}{% endfor %}
       <button class="btn btn-primary">Save</button>
     </form>
+    <h2 class="contact-h">Email and mobile number</h2>
+    <p class="small muted">Your orders, addresses and favourites belong to your account, so they stay with you when you change these. We send a code to the new one to confirm it.</p>
+    <ul class="contact-rows">
+      <li>
+        <div><span class="small muted">Email</span><strong>{{ user.email|default:"Not added yet" }}</strong></div>
+        <a class="btn btn-secondary btn-sm" href="{% url 'accounts:contact_change' 'email' %}">{% if user.email %}Change{% else %}Add email{% endif %}</a>
+      </li>
+      <li>
+        <div><span class="small muted">Mobile number</span><strong>{{ user.phone|default:"Not added yet" }}</strong></div>
+        <a class="btn btn-secondary btn-sm" href="{% url 'accounts:contact_change' 'phone' %}">{% if user.phone %}Change{% else %}Add mobile number{% endif %}</a>
+      </li>
+    </ul>
   </section>
 </div>
 {% endblock %}

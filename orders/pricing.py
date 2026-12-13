@@ -88,10 +88,11 @@ def coupon_problem(coupon, subtotal, user=None, email=None):
     if coupon.usage_limit is not None and used.count() >= coupon.usage_limit:
         return "This coupon has reached its usage limit."
     if coupon.per_customer_limit is not None and (user or email):
+        # Signed-in customers are counted by account, so a changed email or number does not reset the limit.
         q = Q()
         if user is not None and user.is_authenticated:
             q |= Q(user=user)
-        if email:
+        elif email:
             q |= Q(email__iexact=email)
         if q and used.filter(q).count() >= coupon.per_customer_limit:
             return "You have already used this coupon."

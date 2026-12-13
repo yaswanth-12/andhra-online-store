@@ -6,8 +6,8 @@
   <p>We sent a 6-digit code to <strong>{{ target }}</strong>. It expires in 10 minutes.</p>
   <form method="post">{% csrf_token %}
     {% include "partials/field.html" with field=form.code %}
-    <button class="btn btn-primary btn-block">Verify and continue</button>
+    <button class="btn btn-primary btn-block">{% if changing %}Verify and save{% else %}Verify and continue{% endif %}</button>
   </form>
-  <form method="post" style="margin-top:1rem">{% csrf_token %}<button class="linklike small" name="resend" value="1">Send a new code</button> · <a class="small" href="{% url 'accounts:login' %}">Use a different email or number</a></form>
+  <form method="post" style="margin-top:1rem">{% csrf_token %}<button class="linklike small" name="resend" value="1">Send a new code</button> · {% if changing %}<a class="small" href="{% url 'accounts:profile' %}">Cancel</a>{% else %}<a class="small" href="{% url 'accounts:login' %}">Use a different email or number</a>{% endif %}</form>
 </div></div>
 {% endblock %}

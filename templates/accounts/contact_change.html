@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{% if kind == "email" %}{% if current %}Change{% else %}Add{% endif %} email{% else %}{% if current %}Change{% else %}Add{% endif %} mobile number{% endif %} · {{ site.store_name }}{% endblock %}
+{% block content %}
+<div class="narrow" style="max-width:480px"><div class="card">
+  <h1>{% if current %}Change{% else %}Add{% endif %} {% if kind == "email" %}email{% else %}mobile number{% endif %}</h1>
+  {% if current %}<p class="small muted">Now: <strong>{{ current }}</strong></p>{% endif %}
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "partials/field.html" with field=form.value %}
+    <p class="small muted">We will send a 6-digit code to the new {% if kind == "email" %}email{% else %}number{% endif %}. Nothing changes until you enter it. Your orders stay with your account{% if current %}, and the old {% if kind == "email" %}email{% else %}number{% endif %} is released{% endif %}.</p>
+    <button class="btn btn-primary btn-block">Send code</button>
+  </form>
+  <p style="margin-top:1rem"><a class="small" href="{% url 'accounts:profile' %}">Back to profile</a></p>
+</div></div>
+{% endblock %}

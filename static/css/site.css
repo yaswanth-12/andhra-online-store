@@ -681,3 +681,11 @@ body { font-variant-numeric: lining-nums; }
 .stock-actions { display: grid; gap: .6rem; margin-top: 1rem; }
 .stock-actions form { margin: 0; }
 dialog.stock-dialog { width: min(480px, 100% - 2rem); }
+
+/* ---------- Profile: account ID and contact rows ---------- */
+.account-id { margin-top: -.5rem; }
+.contact-h { font-size: 1.25rem; margin: 1.75rem 0 .25rem; }
+.contact-rows { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.contact-rows li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; background: #fff; border: 1px solid var(--line, #e7dccb); border-radius: 12px; }
+.contact-rows li div { display: grid; min-width: 0; }
+.contact-rows strong { overflow-wrap: anywhere; }

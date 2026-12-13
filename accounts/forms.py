@@ -91,32 +91,57 @@ class RegisterForm(forms.Form):
 
 
 class ProfileForm(forms.ModelForm):
+    """Name and delivery area. Email and mobile number are changed separately, with a code (ContactChangeForm)."""
+
     class Meta:
         model = User
-        fields = ["full_name", "email", "phone", "preferred_pincode"]
-        labels = {"preferred_pincode": "Default PIN code", "phone": "Mobile number"}
+        fields = ["full_name", "preferred_pincode"]
+        labels = {"full_name": "Full name", "preferred_pincode": "Default PIN code"}
 
-    def clean_phone(self):
-        p = self.cleaned_data.get("phone")
-        if not p:
-            return None
-        p = normalize_phone(p)
-        phone_validator(p)
-        if User.objects.filter(phone=p).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("This mobile number is used by another account.")
-        return p
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["full_name"].required = True
+        self.fields["full_name"].error_messages["required"] = "Please enter your name."
+        self.fields["preferred_pincode"].widget.attrs["data-hide-optional"] = "1"
+        self.fields["preferred_pincode"].help_text = "Used to show prices and delivery for your area."
 
-    def clean_email(self):
-        e = (self.cleaned_data.get("email") or "").lower() or None
-        if e and User.objects.filter(email__iexact=e).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("This email is used by another account.")
-        return e
+    def clean_full_name(self):
+        name = (self.cleaned_data.get("full_name") or "").strip()
+        if not name:
+            raise forms.ValidationError("Please enter your name.")
+        return name
 
-    def clean(self):
-        data = super().clean()
-        if not data.get("email") and not data.get("phone"):
-            raise forms.ValidationError("Keep at least an email or a mobile number on your account.")
-        return data
+
+class ContactChangeForm(forms.Form):
+    """A new email or mobile number for this account. It only takes effect after the code sent to it is entered."""
+
+    value = forms.CharField(max_length=254)
+
+    def __init__(self, *args, kind, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.kind, self.user = kind, user
+        if kind == "email":
+            self.fields["value"] = forms.EmailField(label="New email address", widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+        else:
+            self.fields["value"] = forms.CharField(label="New mobile number", max_length=13,
+                                                   widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}))
+
+    def clean_value(self):
+        v = self.cleaned_data["value"].strip()
+        if self.kind == "email":
+            v = v.lower()
+            if self.user.email and v == self.user.email.lower():
+                raise forms.ValidationError("That is already your email.")
+            if User.objects.filter(email__iexact=v).exclude(pk=self.user.pk).exists():
+                raise forms.ValidationError("This email belongs to another account.")
+        else:
+            v = normalize_phone(v)
+            phone_validator(v)
+            if v == self.user.phone:
+                raise forms.ValidationError("That is already your mobile number.")
+            if User.objects.filter(phone=v).exclude(pk=self.user.pk).exists():
+                raise forms.ValidationError("This mobile number belongs to another account.")
+        return v
 
 
 class AddressForm(forms.ModelForm):

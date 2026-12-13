@@ -21,6 +21,15 @@ def normalize_phone(value):
     return digits
 
 
+_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O/1/I, easy to read out over the phone
+
+
+def new_account_id():
+    """A permanent, non-guessable account number like AOS-7KQ2M9XP. It never changes, even when
+    the customer later changes their email or mobile number."""
+    return "AOS-" + "".join(secrets.choice(_ID_ALPHABET) for _ in range(8))
+
+
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
@@ -51,6 +60,8 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin):
     """Customer or staff account. Customers sign in with email or phone (A3.9)."""
 
+    account_id = models.CharField(max_length=14, unique=True, editable=False, default=new_account_id,
+                                  help_text="Permanent. Orders, addresses and favourites belong to this account, not to the phone or email.")
     email = models.EmailField(unique=True, null=True, blank=True)
     phone = models.CharField(max_length=10, unique=True, null=True, blank=True, validators=[phone_validator])
     full_name = models.CharField(max_length=150, blank=True)

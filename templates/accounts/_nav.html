@@ -1,9 +1,10 @@
-{% with n=request.resolver_match.url_name %}
+{% load static %}{% with n=request.resolver_match.url_name %}
 <nav class="account-nav" aria-label="Account">
   <a href="{% url 'accounts:dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}>My orders</a>
   <a href="{% url 'accounts:profile' %}" {% if n == 'profile' %}aria-current="page"{% endif %}>Profile</a>
   <a href="{% url 'accounts:addresses' %}" {% if n == 'addresses' or n == 'address_new' or n == 'address_edit' %}aria-current="page"{% endif %}>Addresses</a>
   <a href="{% url 'accounts:favourites' %}" {% if n == 'favourites' %}aria-current="page"{% endif %}>Favourites</a>
-  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="linklike" style="padding:.5rem .8rem;font-weight:700;text-decoration:none;color:var(--brown)">Sign out</button></form>
+  <form method="post" action="{% url 'accounts:logout' %}" data-signout>{% csrf_token %}<button class="linklike" style="padding:.5rem .8rem;font-weight:700;text-decoration:none;color:var(--brown)">Sign out</button></form>
 </nav>
 {% endwith %}
+<script src="{% static 'js/signout-confirm.js' %}" defer></script>

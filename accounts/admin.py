@@ -16,9 +16,9 @@ class UserAdmin(AuditedAdmin, BaseUserAdmin):
     ordering = ["-date_joined"]
     list_display = ["email", "phone", "full_name", "is_staff", "is_active", "date_joined"]
     list_filter = ["is_staff", "is_active", "groups"]
-    search_fields = ["email", "phone", "full_name"]
+    search_fields = ["account_id", "email", "phone", "full_name"]
     fieldsets = [
-        (None, {"fields": ["email", "phone", "password"]}),
+        (None, {"fields": ["account_id", "email", "phone", "password"]}),
         ("Profile", {"fields": ["full_name", "preferred_pincode"]}),
         ("Access", {"fields": ["is_active", "is_staff", "is_superuser", "groups"]}),
         ("Extra permissions (advanced)", {
@@ -28,7 +28,7 @@ class UserAdmin(AuditedAdmin, BaseUserAdmin):
         }),
         ("Dates", {"fields": ["last_login", "date_joined"]}),
     ]
-    readonly_fields = ["last_login", "date_joined"]
+    readonly_fields = ["account_id", "last_login", "date_joined"]
     filter_horizontal = ["groups", "user_permissions"]
 
     def get_form(self, request, obj=None, **kwargs):

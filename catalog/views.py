@@ -166,14 +166,11 @@ def product_detail(request, slug):
 
 
 def delivered_purchase(user, product):
-    """True when this customer has received this product: reviews are only taken from them.
-    Guest orders placed with the account's email count too."""
+    """True when this account has received this product: reviews are only taken from them.
+    Orders belong to the account, never to an email or phone, so changing either changes nothing here."""
     if not user.is_authenticated:
         return False
-    who = Q(order__user=user)
-    if user.email:
-        who |= Q(order__user__isnull=True, order__email__iexact=user.email)
-    return OrderItem.objects.filter(who, variant__product=product, order__status=OrderStatus.DELIVERED).exists()
+    return OrderItem.objects.filter(order__user=user, variant__product=product, order__status=OrderStatus.DELIVERED).exists()
 
 
 @login_required

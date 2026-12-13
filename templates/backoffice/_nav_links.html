@@ -1,4 +1,4 @@
-{% with n=request.resolver_match.url_name p=perms %}
+{% load static %}{% with n=request.resolver_match.url_name p=perms %}
 <ul id="bo-nav-links">
   {% if p.orders.view_dashboard %}<li><a href="{% url 'backoffice:dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>{% endif %}
   {% if p.orders.view_order %}<li><a href="{% url 'backoffice:orders' %}" {% if n == 'orders' or n == 'order' %}aria-current="page"{% endif %}>Orders</a></li>{% endif %}
@@ -19,6 +19,7 @@
   {% if user.is_superuser %}<li><a href="/backoffice/core/sitesettings/1/change/" {% if "/backoffice/core/sitesettings/" in request.path %}aria-current="page"{% endif %}>Settings</a></li><li><a href="/backoffice/core/holiday/" {% if "/backoffice/core/holiday/" in request.path %}aria-current="page"{% endif %}>Holidays</a></li><li><a href="/backoffice/accounts/user/" {% if "/backoffice/accounts/user/" in request.path %}aria-current="page"{% endif %}>Staff and roles</a></li><li><a href="/backoffice/core/auditlog/" {% if "/backoffice/core/auditlog/" in request.path %}aria-current="page"{% endif %}>Audit log</a></li>{% endif %}
   <li class="nav-section">{{ user }}</li>
   <li><a href="/">View store</a></li>
-  <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="linklike" style="color:#EEE;padding:.45rem .7rem;text-decoration:none;font-weight:600">Sign out</button></form></li>
+  <li><form method="post" action="{% url 'accounts:logout' %}" data-signout>{% csrf_token %}<button class="linklike" style="color:#EEE;padding:.45rem .7rem;text-decoration:none;font-weight:600">Sign out</button></form></li>
 </ul>
 {% endwith %}
+<script src="{% static 'js/signout-confirm.js' %}" defer></script>
