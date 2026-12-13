@@ -3,19 +3,18 @@
 {% block content %}
 <div class="container account-layout">
   {% include "accounts/_nav.html" %}
-  <section>
-    <h1>Hello{% if user.full_name %}, {{ user.get_short_name }}{% endif %}</h1>
-    <h2>My orders</h2>
+  <section class="account-main">
+    <header class="account-head"><div><h1>My orders</h1><p class="small muted">Track deliveries, download invoices and reorder your favourites in one tap.</p></div></header>
     {% for o in orders %}
-      <article class="card" style="margin-bottom:.75rem">
+      <article class="card order-card">
         <div class="spread"><div><strong><a href="{{ o.get_absolute_url }}">{{ o.number }}</a></strong> <span class="small muted">· {{ o.placed_at|date:"j M Y" }}</span></div>
         <span class="status-pill {{ o.status }}">{% if o.status == 'placed' %}{% if o.is_payment_expired %}Payment not completed{% else %}Awaiting payment{% endif %}{% else %}{{ o.get_status_display }}{% endif %}</span></div>
-        <p class="small" style="margin:.4rem 0">{% for i in o.items.all %}{{ i.product_name }} ({{ i.variant_label }}) &times; {{ i.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-        <div class="spread"><strong>{{ o.grand_total|inr }}</strong>
+        <p class="small order-items">{% for i in o.items.all %}{{ i.product_name }} ({{ i.variant_label }}) &times; {{ i.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <div class="spread order-foot"><strong>{{ o.grand_total|inr }}</strong>
           <div class="row">{% if o.invoice_number %}<a class="small" href="{% url 'orders:invoice' o.number o.public_token %}">Invoice</a>{% endif %}
           <form method="post" action="{% url 'orders:reorder' o.number o.public_token %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Reorder</button></form></div></div>
       </article>
-    {% empty %}<div class="card"><p>No orders yet.</p><a class="btn btn-primary" href="{% url 'catalog:list' %}">Start shopping</a></div>{% endfor %}
+    {% empty %}<div class="card empty-state"><span class="empty-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg></span><h2>No orders yet</h2><p class="muted">Homemade pickles, snacks and podis are a few taps away. Your orders will show up here.</p><a class="btn btn-primary" href="{% url 'catalog:list' %}">Start shopping</a></div>{% endfor %}
   </section>
 </div>
 {% endblock %}

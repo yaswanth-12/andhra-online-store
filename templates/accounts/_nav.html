@@ -1,10 +1,16 @@
 {% load static %}{% with n=request.resolver_match.url_name %}
-<nav class="account-nav" aria-label="Account">
-  <a href="{% url 'accounts:dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}>My orders</a>
-  <a href="{% url 'accounts:profile' %}" {% if n == 'profile' %}aria-current="page"{% endif %}>Profile</a>
-  <a href="{% url 'accounts:addresses' %}" {% if n == 'addresses' or n == 'address_new' or n == 'address_edit' %}aria-current="page"{% endif %}>Addresses</a>
-  <a href="{% url 'accounts:favourites' %}" {% if n == 'favourites' %}aria-current="page"{% endif %}>Favourites</a>
-  <form method="post" action="{% url 'accounts:logout' %}" data-signout>{% csrf_token %}<button class="linklike" style="padding:.5rem .8rem;font-weight:700;text-decoration:none;color:var(--brown)">Sign out</button></form>
-</nav>
+<aside class="account-side">
+  <div class="account-user">
+    <span class="account-avatar" aria-hidden="true">{{ user.get_short_name|default:"?"|slice:":1"|upper }}</span>
+    <div><span class="small muted">Hello,</span><strong>{{ user.get_short_name|default:"there" }}</strong></div>
+  </div>
+  <nav class="account-nav" aria-label="Account">
+    <a href="{% url 'accounts:dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>My orders</a>
+    <a href="{% url 'accounts:profile' %}" {% if n == 'profile' or n == 'contact_change' %}aria-current="page"{% endif %}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+    <a href="{% url 'accounts:addresses' %}" {% if n == 'addresses' or n == 'address_new' or n == 'address_edit' %}aria-current="page"{% endif %}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Addresses</a>
+    <a href="{% url 'accounts:favourites' %}" {% if n == 'favourites' %}aria-current="page"{% endif %}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>Favourites</a>
+    <form method="post" action="{% url 'accounts:logout' %}" data-signout class="account-signout">{% csrf_token %}<button type="submit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>Sign out</button></form>
+  </nav>
+</aside>
 {% endwith %}
 <script src="{% static 'js/signout-confirm.js' %}" defer></script>

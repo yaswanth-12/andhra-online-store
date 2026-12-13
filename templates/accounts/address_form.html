@@ -4,14 +4,16 @@
 {% block content %}
 <div class="container account-layout">
   {% include "accounts/_nav.html" %}
-  <section class="card" style="max-width:640px">
-    <h1>{% if instance %}Edit address{% else %}Add address{% endif %}</h1>
+  <section class="account-main">
+    <header class="account-head"><div><a class="back-link small" href="{% url 'accounts:addresses' %}">&larr; Saved addresses</a><h1>{% if instance %}Edit address{% else %}Add a new address{% endif %}</h1></div></header>
+    <div class="card account-card account-card-wide">
     <form method="post">{% csrf_token %}
       {% include "partials/location_picker.html" %}
       {% for field in form.visible_fields %}{% include "partials/field.html" %}{% endfor %}
       {% for field in form.hidden_fields %}{{ field }}{% endfor %}
-      <button class="btn btn-primary">Save address</button> <a href="{% url 'accounts:addresses' %}">Cancel</a>
+      <div class="form-actions"><button class="btn btn-primary">Save address</button> <a class="btn btn-ghost" href="{% url 'accounts:addresses' %}">Cancel</a></div>
     </form>
+    </div>
   </section>
 </div>
 {% endblock %}

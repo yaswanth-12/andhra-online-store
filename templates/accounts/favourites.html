@@ -3,10 +3,10 @@
 {% block content %}
 <div class="container account-layout">
   {% include "accounts/_nav.html" %}
-  <section>
-    <h1>Favourites</h1>
+  <section class="account-main">
+    <header class="account-head"><div><h1>Favourites</h1><p class="small muted">{% if products %}{{ products|length }} saved item{{ products|length|pluralize }}, ready to add to your cart.{% else %}Products you save will appear here.{% endif %}</p></div></header>
     {% if products %}<div class="product-grid">{% for product in products %}{% include "partials/product_card.html" %}{% endfor %}</div>
-    {% else %}<div class="card empty-state"><span class="empty-icon" aria-hidden="true">&#9825;</span><h2>No favourites yet</h2><p class="muted">Tap "Save to favourites" on any product page to keep it here for quick reordering.</p><a class="btn btn-primary" href="{% url 'catalog:list' %}">Browse products</a></div>{% endif %}
+    {% else %}<div class="card empty-state"><span class="empty-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span><h2>No favourites yet</h2><p class="muted">Tap "Save to favourites" on any product page to keep it here for quick reordering.</p><a class="btn btn-primary" href="{% url 'catalog:list' %}">Browse products</a></div>{% endif %}
   </section>
 </div>
 {% endblock %}
