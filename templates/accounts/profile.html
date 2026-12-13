@@ -3,9 +3,10 @@
 {% block content %}
 <div class="container account-layout">
   {% include "accounts/_nav.html" %}
-  <section class="card" style="max-width:560px">
-    <h1>Profile</h1>
-    <p class="small muted account-id">Account ID <strong>{{ user.account_id }}</strong></p>
+  <section class="account-main">
+    <header class="account-head"><div><h1>Profile</h1><p class="small muted">Account ID <strong>{{ user.account_id }}</strong></p></div></header>
+    <div class="card account-card">
+    <h2 class="contact-h">Your details</h2>
     <form method="post">{% csrf_token %}
       {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors.0 }}</div>{% endif %}
       {% for field in form %}{% include "partials/field.html" %}{% endfor %}
@@ -23,6 +24,7 @@
         <a class="btn btn-secondary btn-sm" href="{% url 'accounts:contact_change' 'phone' %}">{% if user.phone %}Change{% else %}Add mobile number{% endif %}</a>
       </li>
     </ul>
+    </div>
   </section>
 </div>
 {% endblock %}

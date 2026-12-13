@@ -1,19 +1,71 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Addresses · {{ site.store_name }}{% endblock %}
 {% block content %}
 <div class="container account-layout">
   {% include "accounts/_nav.html" %}
-  <section>
-    <div class="spread"><h1>Addresses</h1>{% if not at_limit %}<a class="btn btn-primary btn-sm" href="{% url 'accounts:address_new' %}">Add address</a>{% endif %}</div>
+  <section class="account-main" aria-labelledby="addr-title">
+    <header class="account-head">
+      <div>
+        <h1 id="addr-title">Saved addresses</h1>
+        {% if addresses %}
+        <div class="addr-count">
+          <span class="addr-slots" aria-hidden="true">{% for i in slots %}<i{% if i <= addresses|length %} class="on"{% endif %}></i>{% endfor %}</span>
+          <span class="small muted">{{ addresses|length }} of {{ max_addresses }} saved. Your default address is picked first at checkout.</span>
+        </div>
+        {% endif %}
+      </div>
+      {% if addresses and not at_limit %}<a class="btn btn-primary" href="{% url 'accounts:address_new' %}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add address</a>{% endif %}
+    </header>
+
     {% if at_limit %}<p class="alert alert-info" role="status"><span>You have saved {{ max_addresses }} addresses, which is the most we can keep. Delete one you no longer use to add another.</span></p>{% endif %}
-    {% for a in addresses %}
-      <article class="card" style="margin-bottom:.75rem">
-        <div class="spread"><strong>{{ a.label|default:a.full_name }}</strong>{% if a.is_default %}<span class="badge badge-green">Default</span>{% endif %}</div>
-        <p class="small" style="margin:.4rem 0">{{ a.full_name }}, {{ a.phone }}<br>{{ a.one_line }}{% if a.latitude %}<br><span class="badge badge-green">Map pin saved</span>{% endif %}</p>
-        <div class="row"><a class="small" href="{% url 'accounts:address_edit' a.pk %}">Edit</a>
-          <form method="post" action="{% url 'accounts:address_delete' a.pk %}">{% csrf_token %}<button class="linklike small">Delete</button></form></div>
-      </article>
-    {% empty %}<p>No saved addresses yet.</p>{% endfor %}
+
+    {% if addresses %}
+    <ul class="addr-grid">
+      {% for a in addresses %}
+      {% with tag=a.label|lower %}
+      <li class="addr-card{% if a.is_default %} is-default{% endif %}">
+        <div class="addr-top">
+          <span class="addr-tag">
+            {% if tag == "home" %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+            {% elif tag == "office" or tag == "work" %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>
+            {% else %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>{% endif %}
+            {{ a.label|default:"Address" }}
+          </span>
+          {% if a.is_default %}<span class="badge badge-green addr-default"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Default</span>{% endif %}
+        </div>
+        <p class="addr-name">{{ a.full_name }}</p>
+        <address class="addr-lines">
+          {{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}{% if a.landmark %}<br><span class="muted">{{ a.landmark }}</span>{% endif %}<br>
+          {{ a.city }}, {{ a.state }} <strong>{{ a.pincode }}</strong>
+        </address>
+        <p class="addr-meta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>{{ a.phone }}</p>
+        {% if a.latitude %}<p class="addr-meta addr-pin-ok"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Map pin saved</p>
+        {% else %}<p class="addr-meta addr-pin-missing"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg><a href="{% url 'accounts:address_edit' a.pk %}">Add a map pin</a> for easier delivery</p>{% endif %}
+        <div class="addr-actions">
+          <a class="btn btn-secondary btn-sm" href="{% url 'accounts:address_edit' a.pk %}" aria-label="Edit {{ a.label|default:a.full_name }} address"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="M13 7l4 4"/></svg>Edit</a>
+          <form method="post" action="{% url 'accounts:address_delete' a.pk %}" data-confirm
+                data-confirm-title="Delete this address?"
+                data-confirm-body="{{ a.label|default:a.full_name }}: {{ a.one_line }}{% if a.is_default and addresses|length > 1 %}. Your next saved address will become the default.{% endif %}"
+                data-confirm-ok="Delete address" data-confirm-cancel="Keep it">{% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm btn-danger" aria-label="Delete {{ a.label|default:a.full_name }} address"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>Delete</button>
+          </form>
+        </div>
+      </li>
+      {% endwith %}
+      {% endfor %}
+      {% if not at_limit %}
+      <li><a class="addr-add" href="{% url 'accounts:address_new' %}"><span class="addr-add-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><strong>Add a new address</strong><span class="small muted">You can save {{ remaining }} more</span></a></li>
+      {% endif %}
+    </ul>
+    {% else %}
+    <div class="card empty-state">
+      <span class="empty-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
+      <h2>No saved addresses yet</h2>
+      <p class="muted">Save your home or office once and checkout picks it for you next time. You can keep up to {{ max_addresses }}.</p>
+      <a class="btn btn-primary" href="{% url 'accounts:address_new' %}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add your first address</a>
+    </div>
+    {% endif %}
   </section>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/confirm-submit.js' %}" defer></script>{% endblock %}

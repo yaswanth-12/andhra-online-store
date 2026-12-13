@@ -224,7 +224,10 @@ def _apply_contact_change(request, pending):
 @login_required
 def addresses(request):
     rows = list(request.user.addresses.all())
-    return render(request, "accounts/addresses.html", {"addresses": rows, "at_limit": len(rows) >= MAX_ADDRESSES, "max_addresses": MAX_ADDRESSES})
+    return render(request, "accounts/addresses.html", {
+        "addresses": rows, "at_limit": len(rows) >= MAX_ADDRESSES, "max_addresses": MAX_ADDRESSES,
+        "remaining": max(MAX_ADDRESSES - len(rows), 0), "slots": range(1, MAX_ADDRESSES + 1),
+    })
 
 
 @login_required
