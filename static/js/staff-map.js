@@ -14,15 +14,15 @@
   var selected = {};
   var csrf = document.querySelector("#route-form input[name=csrfmiddlewaretoken]").value;
 
-  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   function icon(o) {
     return L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11],
-      html: '<div style="width:22px;height:22px;border-radius:50%;background:' + o.colour + ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>' });
+      html: '<div style="width:22px;height:22px;border-radius:50%;background:' + esc(o.colour) + ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>' });
   }
 
   function showPanel(o) {
-    var items = o.items.map(function (i) { return "<li>" + esc(i.name) + " " + esc(i.pack) + " &times; " + i.qty + "</li>"; }).join("");
+    var items = o.items.map(function (i) { return "<li>" + esc(i.name) + " " + esc(i.pack) + " &times; " + Number(i.qty) + "</li>"; }).join("");
     panel.innerHTML =
       '<h2 style="font-size:1.1rem">Order ' + esc(o.number) + '</h2>' +
       '<span class="prio ' + esc(o.priority) + '">' + esc(o.priority_label) + "</span> " +
@@ -34,15 +34,15 @@
       "<dt>Payment</dt><dd>" + esc(o.payment) + "</dd><dt>Weight</dt><dd>" + o.weight_kg + " kg</dd>" +
       "<dt>Staff</dt><dd>" + esc(o.staff || "Not assigned") + "</dd></dl>" +
       "<strong>Items</strong><ul class='small'>" + items + "</ul>" +
-      '<div class="row"><a class="btn btn-sm btn-secondary" href="' + o.url + '">Open full order</a>' +
-      '<button type="button" class="btn btn-sm btn-primary" data-select="' + o.id + '">' + (selected[o.id] ? "Remove from route" : "Add to route") + "</button></div>" +
-      '<form method="post" action="' + o.url + 'action/" class="stack" style="margin-top:.75rem">' +
+      '<div class="row"><a class="btn btn-sm btn-secondary" href="' + esc(o.url) + '">Open full order</a>' +
+      '<button type="button" class="btn btn-sm btn-primary" data-select="' + Number(o.id) + '">' + (selected[o.id] ? "Remove from route" : "Add to route") + "</button></div>" +
+      '<form method="post" action="' + esc(o.url) + 'action/" class="stack" style="margin-top:.75rem">' +
       '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrf + '"><input type="hidden" name="next" value="/staff/map/">' +
       '<input type="hidden" name="action" value="assign"><label class="small"><strong>Assign staff</strong></label>' +
       '<select name="staff">' + document.getElementById("mst").innerHTML.replace('value="">All', 'value="">None') + "</select>" +
       '<button class="btn btn-sm btn-secondary">Save assignment</button></form>' +
       (o.next && o.next.length ?
-        '<form method="post" action="' + o.url + 'action/" class="stack" style="margin-top:.75rem">' +
+        '<form method="post" action="' + esc(o.url) + 'action/" class="stack" style="margin-top:.75rem">' +
         '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrf + '"><input type="hidden" name="next" value="/staff/map/">' +
         '<input type="hidden" name="action" value="status"><label class="small" for="pst"><strong>Change status</strong></label>' +
         '<select id="pst" name="status">' + o.next.map(function (n) { return '<option value="' + esc(n.value) + '">' + esc(n.label) + "</option>"; }).join("") + "</select>" +

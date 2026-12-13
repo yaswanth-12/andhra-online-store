@@ -1,4 +1,6 @@
 from django.db import models
+
+from core.validators import IMAGE_VALIDATORS
 from django.urls import reverse
 from django.utils import timezone
 
@@ -17,7 +19,7 @@ class Banner(models.Model):
     title = models.CharField(max_length=120)
     subtitle = models.CharField(max_length=255, blank=True)
     campaign = models.CharField(max_length=80, blank=True, help_text='For example "Sankranti 2027".')
-    image = models.ImageField(upload_to="banners/", blank=True)
+    image = models.ImageField(upload_to="banners/", blank=True, validators=IMAGE_VALIDATORS)
     link_url = models.CharField(max_length=300, blank=True)
     link_text = models.CharField(max_length=40, default="Shop now")
     starts_at = models.DateTimeField(null=True, blank=True)
@@ -46,7 +48,7 @@ class Post(models.Model):
     slug = models.SlugField(unique=True)
     summary = models.CharField(max_length=255, blank=True)
     body = models.TextField()
-    image = models.ImageField(upload_to="posts/", blank=True)
+    image = models.ImageField(upload_to="posts/", blank=True, validators=IMAGE_VALIDATORS)
     products = models.ManyToManyField("catalog.Product", blank=True, help_text="Products used in this recipe.")
     published_at = models.DateTimeField(null=True, blank=True, help_text="Blank = draft.")
 

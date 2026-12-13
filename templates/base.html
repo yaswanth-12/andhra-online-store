@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ site.store_name }}: Andhra snacks, pickles and essentials{% endblock %}</title>
   <meta name="description" content="{% block description %}Homemade Andhra snacks, pickles, dal, rice and spices delivered in Hyderabad and Vijayawada.{% endblock %}">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="theme-color" content="#7A1F1F">
   <link rel="icon" href="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/logo.svg' %}{% endif %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">

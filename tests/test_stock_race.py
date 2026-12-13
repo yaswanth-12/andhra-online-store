@@ -178,7 +178,7 @@ class TwoBuyersAtTheSameMoment(TransactionTestCase):
         self.assertEqual(Order.objects.count(), 1)
         codes = sorted(r.status_code for r in results)
         self.assertEqual(codes, [200, 302])  # one goes to payment, the other sees "just sold out"
-        self.assertContains([r for r in results if r.status_code == 200][0], "just sold out")
+        self.assertContains([r for r in results if r.status_code == 200][0], "id=\"stock-dialog\"")
 
 
 @override_settings(PAYMENT_GATEWAY="mock")

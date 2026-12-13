@@ -59,7 +59,7 @@ def get_item(d, key):
 
 @register.filter
 def stars(rating):
-    r = int(round(float(rating or 0)))
+    r = max(0, min(5, int(round(float(rating or 0)))))
     return mark_safe(f'<span class="stars" aria-label="{r} out of 5 stars">' + "★" * r + "☆" * (5 - r) + "</span>")
 
 

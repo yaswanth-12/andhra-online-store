@@ -34,7 +34,7 @@
   <p class="small" style="margin-top:1rem">Already have an account? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a></p>
 </div></div>
 {% endblock %}
-{% block scripts %}{{ block.super }}<script>
+{% block scripts %}{{ block.super }}<script nonce="{{ csp_nonce }}">
 (function () {
   var f = document.querySelector("[data-signup]");
   if (!f) return;

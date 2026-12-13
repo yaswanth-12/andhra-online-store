@@ -4,7 +4,7 @@
 <div class="container"><div class="card">
   <div class="spread">
     <div><h1 style="margin-bottom:.2rem">Tax invoice</h1><p class="small" style="margin:0">Invoice no. <strong>{{ order.invoice_number }}</strong> · Date {{ order.paid_at|date:"d/m/Y" }} · Order {{ order.number }}</p></div>
-    <button class="btn btn-secondary btn-sm no-print" type="button" onclick="window.print()">Print or save as PDF</button>
+    <button class="btn btn-secondary btn-sm no-print" type="button" data-print>Print or save as PDF</button>
   </div>
   <div class="grid-2" style="margin-top:1rem">
     <div><h3>Sold by</h3><p class="small">{{ site.legal_name|default:site.store_name }}<br>{{ site.central_store_address|linebreaksbr }}<br>

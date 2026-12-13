@@ -14,7 +14,7 @@
 </div></div>
 {{ order.number|json_script:"rzp-order-number" }}
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   var form = document.getElementById("rzp-return");
   var options = {

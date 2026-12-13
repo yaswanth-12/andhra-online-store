@@ -4,7 +4,8 @@
 <div class="container account-layout">
   {% include "accounts/_nav.html" %}
   <section>
-    <div class="spread"><h1>Addresses</h1><a class="btn btn-primary btn-sm" href="{% url 'accounts:address_new' %}">Add address</a></div>
+    <div class="spread"><h1>Addresses</h1>{% if not at_limit %}<a class="btn btn-primary btn-sm" href="{% url 'accounts:address_new' %}">Add address</a>{% endif %}</div>
+    {% if at_limit %}<p class="alert alert-info" role="status"><span>You have saved {{ max_addresses }} addresses, which is the most we can keep. Delete one you no longer use to add another.</span></p>{% endif %}
     {% for a in addresses %}
       <article class="card" style="margin-bottom:.75rem">
         <div class="spread"><strong>{{ a.label|default:a.full_name }}</strong>{% if a.is_default %}<span class="badge badge-green">Default</span>{% endif %}</div>

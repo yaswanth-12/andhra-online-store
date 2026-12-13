@@ -16,12 +16,12 @@
 </table></div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   var t = document.querySelector("[data-matrix]");
   if (!t) return;
-  var csrf = document.cookie.split("; ").find(function (c) { return c.indexOf("csrftoken=") === 0; });
-  csrf = csrf ? csrf.split("=")[1] : "";
+  var meta = document.querySelector("meta[name=csrf-token]");
+  var csrf = meta ? meta.content : "";
   var next = { "default": "on", "on": "off", "off": "default" };
   t.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-state]");

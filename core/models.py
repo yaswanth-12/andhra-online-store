@@ -5,6 +5,8 @@ from django.core.cache import cache
 from django.core.validators import RegexValidator
 from django.db import models
 
+from core.validators import IMAGE_VALIDATORS
+
 
 HEX = RegexValidator(r"^#[0-9A-Fa-f]{6}$", "Use a hex colour such as #7A1F1F.")
 
@@ -113,7 +115,7 @@ class SiteSettings(models.Model):
                                    help_text="Body text and headings. Must reach 4.5:1 contrast on the neutral colour.")
     colour_support = models.CharField("Support (Charcoal)", max_length=7, default="#2B2B2B", validators=[HEX],
                                       help_text="Footer and secondary text.")
-    logo = models.ImageField(upload_to="brand/", blank=True, help_text="Square logo. Leave empty to use the built-in mark.")
+    logo = models.ImageField(upload_to="brand/", blank=True, validators=IMAGE_VALIDATORS, help_text="Square logo. Leave empty to use the built-in mark.")
 
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -134,7 +136,9 @@ class SiteSettings(models.Model):
         """CSS variables for any colour changed from the built-in palette; empty when nothing changed."""
         from .brand import css_variables
 
-        return css_variables(self)
+        # Rendered inside <style> with |safe, so make sure nothing can close the tag (colours are already
+        # validated as #RRGGBB; this is the second lock).
+        return css_variables(self).replace("<", "").replace(">", "")
 
     def map_tiles_config(self):
         from .maptiles import tile_config

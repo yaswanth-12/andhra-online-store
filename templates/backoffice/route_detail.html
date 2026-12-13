@@ -8,7 +8,7 @@
     <strong>PIN codes and areas:</strong> {{ route.pin_summary }}</p></div>
   <div class="toolbar-actions no-print">
     <a class="btn btn-primary btn-sm" href="{% url 'backoffice:route_pdf' route.pk %}">Download PDF</a>
-    <button class="btn btn-secondary btn-sm" type="button" onclick="window.print()">Print route map</button>
+    <button class="btn btn-secondary btn-sm" type="button" data-print>Print route map</button>
   </div>
 </div>
 {% page_help %}
@@ -56,7 +56,7 @@
 {% block scripts %}
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 {{ site.map_tiles_config|json_script:"map-tiles" }}<script src="{% static 'js/map-tiles.js' %}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   var el = document.getElementById("route-map");
   if (!el || typeof L === "undefined") return;
@@ -75,7 +75,7 @@
   map.fitBounds(path, { padding: [30, 30] });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   // Drag stops into a new order (B3 flowchart), then save with the same "reorder" action as the arrows.
   var body = document.querySelector("[data-sortable]"), form = document.querySelector("[data-reorder-form]");

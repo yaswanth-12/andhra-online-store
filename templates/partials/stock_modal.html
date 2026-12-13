@@ -26,7 +26,7 @@
     </div>
   </div>
 </dialog>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   var d = document.getElementById("stock-dialog");
   if (d && d.showModal && !d.open) d.showModal();

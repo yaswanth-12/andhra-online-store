@@ -3,6 +3,8 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+from core.validators import IMAGE_VALIDATORS
 from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils import timezone
@@ -19,7 +21,7 @@ class Category(models.Model):
     )
     hsn_code = models.CharField("HSN code", max_length=10, blank=True, help_text="Printed on GST invoices.")
     is_perishable_default = models.BooleanField("Perishable by default", default=False)
-    image = models.ImageField(upload_to="categories/", blank=True)
+    image = models.ImageField(upload_to="categories/", blank=True, validators=IMAGE_VALIDATORS)
     sort_order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -121,7 +123,7 @@ class Product(models.Model):
 
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
-    image = models.ImageField(upload_to="products/", blank=True)
+    image = models.ImageField(upload_to="products/", blank=True, validators=IMAGE_VALIDATORS)
     image_url = models.CharField(
         max_length=300, blank=True, help_text="URL or static path, used when no file is uploaded (for example, seed data)."
     )

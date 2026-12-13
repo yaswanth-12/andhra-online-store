@@ -23,7 +23,7 @@
     if (!saved || state.count > 0 || !saved.lines || !saved.lines.length || Date.now() - saved.at > 7 * 864e5) {
       localStorage.removeItem(KEY); return;
     }
-    var m = document.cookie.match(/csrftoken=([^;]+)/); if (!m) return;
+    var meta = document.querySelector("meta[name=csrf-token]"), m = meta && [null, meta.content]; if (!m || !m[1]) return;
     var post = function (url, body) {
       return fetch(url, { method: "POST", credentials: "same-origin",
         headers: { "X-CSRFToken": m[1], "X-Requested-With": "fetch", "Accept": "application/json",

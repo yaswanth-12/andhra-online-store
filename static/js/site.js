@@ -109,3 +109,9 @@
   }, 15000);
 })();
 
+
+
+// Print buttons (inline onclick handlers are not allowed by the Content-Security-Policy).
+document.addEventListener("click", function (e) {
+  if (e.target.closest && e.target.closest("[data-print]")) window.print();
+});

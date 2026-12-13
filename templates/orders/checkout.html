@@ -70,7 +70,7 @@
               {% include "partials/field.html" with field=form.pincode %}
             </div>
             {% endwith %}
-            {% if form.save_address %}{% include "partials/field.html" with field=form.save_address %}{% endif %}
+            {% if form.save_address %}{% if address_limit %}<p class="small muted">You already have 5 saved addresses, so this one will not be saved. <a href="{% url 'accounts:addresses' %}">Manage addresses</a></p>{% else %}{% include "partials/field.html" with field=form.save_address %}{% endif %}{% endif %}
           </div>
           {% include "partials/field.html" with field=form.notes %}
         </section>
@@ -110,7 +110,7 @@
 </div>
 {% endblock %}
 {% block scripts %}{{ block.super }}{% include "partials/location_picker_assets.html" %}
-<script>
+<script nonce="{{ csp_nonce }}">
 // Stop a second press of Pay while the first one is on its way (the server also ignores repeats).
 (function () {
   var f = document.querySelector("form[data-checkout]"), b = f && f.querySelector("[data-pay-btn]");

@@ -147,6 +147,24 @@ class OTPCode(models.Model):
         return ok
 
 
+MAX_ADDRESSES = 5  # saved addresses per account
+ADDRESS_LIMIT_MESSAGE = f"You can save up to {MAX_ADDRESSES} addresses. Delete one you no longer use to add another."
+
+
+def add_address(user, **fields):
+    """Create a saved address unless the account already has MAX_ADDRESSES. Returns the Address or None.
+    The account row is locked while counting, so two requests at once cannot both slip past the limit."""
+    from django.db import transaction
+
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=user.pk)
+        if user.addresses.count() >= MAX_ADDRESSES:
+            return None
+        if fields.get("is_default") is None:
+            fields["is_default"] = not user.addresses.exists()
+        return Address.objects.create(user=user, **fields)
+
+
 class Address(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="addresses")
     label = models.CharField(max_length=40, blank=True, help_text='For example "Home" or "Office".')

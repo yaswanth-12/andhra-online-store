@@ -126,7 +126,7 @@
 {% block scripts %}
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 {{ site.map_tiles_config|json_script:"map-tiles" }}<script src="{% static 'js/map-tiles.js' %}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   // Show only the fields that apply to the chosen status.
   var f = document.querySelector("[data-status-form]");

@@ -22,3 +22,8 @@ def store(request):
         "show_pin_prompt": not pinfo.is_set and not request.session.get("pin_prompt_dismissed")
         and not request.path.startswith(NO_PIN_PROMPT),
     }
+
+
+def csp(request):
+    """The per-request nonce that lets our own inline scripts run under the Content-Security-Policy."""
+    return {"csp_nonce": getattr(request, "csp_nonce", "")}

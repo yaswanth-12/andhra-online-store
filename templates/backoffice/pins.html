@@ -60,7 +60,7 @@
     </div>
     <button class="btn btn-primary btn-sm" data-copy-submit disabled>Copy settings</button>
   </form></section>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   var form = document.querySelector("[data-pin-copy]"); if (!form) return;
   var src = form.querySelector("[data-copy-source]"), filter = form.querySelector("[data-picker-filter]");

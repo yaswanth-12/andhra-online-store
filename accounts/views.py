@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.core.mail import send_mail
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,9 +14,10 @@ from core.utils import safe_next
 from locations.session import current_pin
 
 from .forms import AddressForm, ContactChangeForm, IdentifierForm, OTPForm, PasswordLoginForm, ProfileForm, RegisterForm
-from .models import Address, OTPCode, User
+from .models import ADDRESS_LIMIT_MESSAGE, MAX_ADDRESSES, Address, OTPCode, User, add_address
 from .sms import send_sms
 
+MAX_PASSWORD_FAILS = 10  # wrong passwords per account name, or per address, in 15 minutes
 OTP_SESSION = "otp_login"
 MAX_OTP_PER_15_MIN = 5
 
@@ -59,11 +61,24 @@ def login_view(request):
         else:
             pw_form = PasswordLoginForm(request.POST, prefix="pw")
             if pw_form.is_valid():
-                user = authenticate(request, username=pw_form.cleaned_data["identifier"], password=pw_form.cleaned_data["password"])
-                if user:
-                    login(request, user, backend="accounts.backends.EmailOrPhoneBackend")
-                    return redirect(safe_next(request, "accounts:dashboard"))
-                pw_form.add_error(None, "That email or mobile number and password do not match.")
+                ident = pw_form.cleaned_data["identifier"].strip().lower()
+                keys = [f"pwfail:id:{ident}", f"pwfail:ip:{request.META.get('REMOTE_ADDR', '')}"]
+                if any(cache.get(k, 0) >= MAX_PASSWORD_FAILS for k in keys):
+                    pw_form.add_error(None, "Too many sign-in attempts. Please wait 15 minutes, or sign in with a code instead.")
+                else:
+                    user = authenticate(request, username=pw_form.cleaned_data["identifier"], password=pw_form.cleaned_data["password"])
+                    if user:
+                        for k in keys[:1]:
+                            cache.delete(k)
+                        login(request, user, backend="accounts.backends.EmailOrPhoneBackend")
+                        return redirect(safe_next(request, "accounts:dashboard"))
+                    for k in keys:
+                        cache.add(k, 0, 15 * 60)
+                        try:
+                            cache.incr(k)
+                        except ValueError:
+                            cache.set(k, 1, 15 * 60)
+                    pw_form.add_error(None, "That email or mobile number and password do not match.")
     return render(request, "accounts/login.html", {"otp_form": otp_form, "pw_form": pw_form, "mode": mode, "next": safe_next(request, "")})
 
 
@@ -208,20 +223,26 @@ def _apply_contact_change(request, pending):
 
 @login_required
 def addresses(request):
-    return render(request, "accounts/addresses.html", {"addresses": request.user.addresses.all()})
+    rows = list(request.user.addresses.all())
+    return render(request, "accounts/addresses.html", {"addresses": rows, "at_limit": len(rows) >= MAX_ADDRESSES, "max_addresses": MAX_ADDRESSES})
 
 
 @login_required
 def address_edit(request, pk=None):
     instance = get_object_or_404(Address, pk=pk, user=request.user) if pk else None
     initial = {} if instance else {"full_name": request.user.full_name, "phone": request.user.phone, "pincode": current_pin(request).code}
+    if instance is None and request.user.addresses.count() >= MAX_ADDRESSES:
+        messages.error(request, ADDRESS_LIMIT_MESSAGE)
+        return redirect("accounts:addresses")
     form = AddressForm(request.POST or None, instance=instance, initial=initial)
     if request.method == "POST" and form.is_valid():
-        addr = form.save(commit=False)
-        addr.user = request.user
-        if not request.user.addresses.exclude(pk=addr.pk).exists():
-            addr.is_default = True
-        addr.save()
+        if instance is None:
+            fields = {k: v for k, v in form.cleaned_data.items() if k != "is_default"}
+            if add_address(request.user, is_default=bool(form.cleaned_data.get("is_default")) or None, **fields) is None:
+                messages.error(request, ADDRESS_LIMIT_MESSAGE)
+                return redirect("accounts:addresses")
+        else:
+            form.save()
         messages.success(request, "Address saved.")
         return redirect(safe_next(request, "accounts:addresses"))
     return render(request, "accounts/address_form.html", {"form": form, "instance": instance})

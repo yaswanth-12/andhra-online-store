@@ -19,6 +19,10 @@ def env_bool(name, default=False):
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-change-me")
 DEBUG = env_bool("DEBUG", True)
+if not DEBUG and SECRET_KEY in ("dev-insecure-change-me", "change-me-to-a-long-random-string", ""):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("Set SECRET_KEY in .env to a long random value before running with DEBUG=false.")
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
@@ -51,6 +55,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.middleware.SecurityHeadersMiddleware",
     "core.middleware.AuditUserMiddleware",
 ]
 
@@ -67,6 +72,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.store",
+                "core.context_processors.csp",
             ],
         },
     },
@@ -151,16 +157,30 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # keyed providers read their key from here so it stays out of the database.
 MAP_TILES_API_KEY = os.environ.get("MAP_TILES_API_KEY", "")
 
-# --- Security hardening for production (C3) ---
+# --- Security hardening (C3) ---
+# Always on, including local development:
+SESSION_COOKIE_HTTPONLY = True      # page scripts cannot read the session cookie
+SESSION_COOKIE_SAMESITE = "Lax"     # not sent on cross-site POSTs, so other sites cannot act as the customer
+CSRF_COOKIE_HTTPONLY = True         # scripts read the token from the page (<meta name="csrf-token">), not the cookie
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+
+# "Secure" cookies need HTTPS. They are on whenever DEBUG is off; set COOKIE_SECURE=false only to test a
+# production-style build over plain http on your own machine.
+_secure = env_bool("COOKIE_SECURE", not DEBUG)
+SESSION_COOKIE_SECURE = _secure
+CSRF_COOKIE_SECURE = _secure
+
 if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", 60 * 60 * 24 * 365))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_CONTENT_TYPE_NOSNIFF = True
-    X_FRAME_OPTIONS = "DENY"
+
+# Content-Security-Policy: "enforce" (default), "report-only" (log violations, block nothing) or "off".
+CSP_MODE = os.environ.get("CSP_MODE", "enforce").lower()
 
 LOGGING = {
     "version": 1,

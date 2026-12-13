@@ -1,10 +1,12 @@
 import json
+from functools import wraps
 import logging
 import uuid
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,7 +16,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from accounts.models import Address
+from accounts.models import ADDRESS_LIMIT_MESSAGE, MAX_ADDRESSES, Address, add_address
 from catalog.models import Variant
 from catalog.services import offers_for_variants, pin_info
 from core.models import SiteSettings
@@ -260,7 +262,7 @@ def checkout(request):
     # sends the same key, and we return the order already made for it instead of making another.
     key = (request.POST.get("checkout_key") or "")[:64] or uuid.uuid4().hex
     ctx = {"form": form, "totals": cart_totals, "slots": _slots_for(selected.pin), "site": s, "selected": selected,
-           "checkout_key": key}
+           "checkout_key": key, "address_limit": bool(user and user.addresses.count() >= MAX_ADDRESSES)}
 
     if request.method == "POST" and stock_problems:
         # Pay was pressed but the cart changed since the page opened: nothing is created, and
@@ -317,7 +319,8 @@ def checkout(request):
         raise
 
     if user and data.get("save_address") and (data.get("saved_address") or "new") == "new":
-        Address.objects.create(user=user, is_default=not user.addresses.exists(), **address)
+        if add_address(user, **address) is None:
+            messages.info(request, ADDRESS_LIMIT_MESSAGE.replace("to add another.", "to save new ones.") + " Your order was placed with this address.")
     if user:
         _save_contact(user, data)
     if user and not user.full_name and address.get("full_name"):
@@ -364,8 +367,39 @@ def _go_to_gateway(request, order):
 # ------------------------------------------------------------------ order pages
 
 
-def _get_order(number, token):
+class _SignInNeeded(Exception):
+    pass
+
+
+def _can_view_order(request, order):
+    """An order belongs to the account that placed it. Knowing its number (or even its link) is not
+    enough: the signed-in owner, or staff who may view orders, can open it. Only old guest orders
+    (placed before accounts were required) are still reachable by their private link alone."""
+    if order.user_id is None:
+        return True
+    u = request.user
+    if not u.is_authenticated:
+        raise _SignInNeeded
+    return u.pk == order.user_id or (u.is_staff and u.has_perm("orders.view_order"))
+
+
+def _order_view(view):
+    """Sends a signed-out visitor to sign in first; anyone else's order looks like a missing page."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        try:
+            return view(request, *args, **kwargs)
+        except _SignInNeeded:
+            if _wants_json(request) or request.method != "GET":
+                return HttpResponse(status=401)
+            return redirect_to_login(request.get_full_path())
+    return wrapper
+
+
+def _get_order(request, number, token):
     order = get_object_or_404(Order.objects.select_related("pincode", "user"), number=number, public_token=token)
+    if not _can_view_order(request, order):
+        raise Http404
     if order.is_payment_open and order.is_payment_expired and order.payment_status != PaymentStatus.EXPIRED:
         services.expire_stale_orders()
         order.refresh_from_db()
@@ -382,8 +416,9 @@ def _clear_cart_after_payment(request, order):
         request.session.pop("last_order", None)
 
 
+@_order_view
 def order_detail(request, number, token):
-    order = _get_order(number, token)
+    order = _get_order(request, number, token)
     stock_issues = availability.from_session(request.session.pop("stock_issues", None))
     _clear_cart_after_payment(request, order)
     s = SiteSettings.get()
@@ -410,15 +445,17 @@ def order_detail(request, number, token):
     })
 
 
+@_order_view
 def order_status_json(request, number, token):
-    order = _get_order(number, token)
+    order = _get_order(request, number, token)
     return JsonResponse({"status": order.status, "payment_status": order.payment_status, "status_label": order.get_status_display()})
 
 
 @require_POST
+@_order_view
 def order_pay(request, number, token):
     """Retry payment for a pending, failed, or expired order (A4 retry loop)."""
-    order = _get_order(number, token)
+    order = _get_order(request, number, token)
     if not order.is_payment_open:
         messages.info(request, "This order does not need payment.")
         return redirect(order.get_absolute_url())
@@ -435,8 +472,9 @@ def order_pay(request, number, token):
     return _go_to_gateway(request, order)
 
 
+@_order_view
 def invoice(request, number, token):
-    order = _get_order(number, token)
+    order = _get_order(request, number, token)
     if order.payment_status not in (PaymentStatus.PAID, PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUND_PENDING) or not order.invoice_number:
         raise Http404("Invoice is available once payment is confirmed.")
     s = SiteSettings.get()
@@ -445,8 +483,9 @@ def invoice(request, number, token):
 
 
 @require_POST
+@_order_view
 def order_request(request, number, token):
-    order = _get_order(number, token)
+    order = _get_order(request, number, token)
     form = CustomerRequestForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Please tell us the reason.")
@@ -471,9 +510,10 @@ def order_request(request, number, token):
 
 
 @require_POST
+@_order_view
 def reorder(request, number, token):
     """Add a past order's items to the cart, subject to current PIN availability (A3.9)."""
-    order = _get_order(number, token)
+    order = _get_order(request, number, token)
     pinfo = current_pin(request)
     items = [i for i in order.items.select_related("variant__product") if i.variant]
     offers = offers_for_variants([i.variant for i in items], pinfo)
@@ -499,12 +539,21 @@ def reorder(request, number, token):
 # ------------------------------------------------------------------ gateways
 
 
+def _own_payment_page(request, order):
+    """The gateway pages are for whoever is paying: the signed-in owner, or the browser that just placed the order."""
+    if order.user_id is None:
+        return request.session.get("last_order") == order.number
+    return request.user.is_authenticated and request.user.pk == order.user_id
+
+
 def mock_gateway(request, gateway_order_id):
     """Simulated gateway page for development. Sends a signed server-side webhook."""
     if settings.PAYMENT_GATEWAY != "mock":
         raise Http404
     attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), gateway_order_id=gateway_order_id, gateway="mock")
     order = attempt.order
+    if not _own_payment_page(request, order):
+        raise Http404
     if request.method == "POST":
         outcome = request.POST.get("outcome")
         if outcome not in ("success", "fail", "cancel", "tampered", "nowebhook"):
@@ -522,6 +571,8 @@ def mock_gateway(request, gateway_order_id):
 
 def razorpay_checkout(request, gateway_order_id):
     attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), gateway_order_id=gateway_order_id, gateway="razorpay")
+    if not _own_payment_page(request, attempt.order):
+        raise Http404
     return render(request, "orders/razorpay_checkout.html", {
         "attempt": attempt, "order": attempt.order, "key_id": settings.RAZORPAY_KEY_ID,
         "return_url": reverse("orders:razorpay_return"),
@@ -532,6 +583,8 @@ def razorpay_checkout(request, gateway_order_id):
 def razorpay_return(request):
     """Browser redirect after Razorpay Checkout. Informational only: never confirms the order."""
     attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), gateway_order_id=request.POST.get("razorpay_order_id", ""), gateway="razorpay")
+    if not _own_payment_page(request, attempt.order):
+        raise Http404
     return redirect(attempt.order.get_absolute_url() + "?from=gateway")
 
 
