@@ -1,4 +1,7 @@
 from django.contrib import admin
+from django.utils import timezone
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 
 from .admin_mixins import AuditedAdmin
 from .models import AuditLog, Holiday, SiteSettings, StockLocation
@@ -47,10 +50,50 @@ class StockLocationAdmin(AuditedAdmin, admin.ModelAdmin):
 
 @admin.register(AuditLog)
 class AuditLogAdmin(admin.ModelAdmin):
-    list_display = ["timestamp", "user", "actor", "action", "object_repr"]
+    list_display = ["when", "who", "action", "what"]
     list_filter = ["action"]
+    list_select_related = ["user"]
     search_fields = ["object_repr", "object_id", "user__email", "actor"]
-    readonly_fields = [f.name for f in AuditLog._meta.fields]
+    # The record page reads as a short sentence and a table of changes, not a dump of database fields.
+    fieldsets = [
+        (None, {"fields": ["when", "who", "action", "what", "what_changed", "ip"]}),
+    ]
+    readonly_fields = ["when", "who", "what", "what_changed", "action", "ip"]
+
+    @admin.display(description="IP address")
+    def ip(self, obj):
+        return obj.ip_address or "-"
+
+    @admin.display(description="When", ordering="timestamp")
+    def when(self, obj):
+        return timezone.localtime(obj.timestamp).strftime("%d %b %Y, %I:%M %p")
+
+    @admin.display(description="Who")
+    def who(self, obj):
+        if obj.user_id:
+            return obj.user.full_name or obj.user.email or obj.user.phone or "Staff member"
+        return obj.actor or "System"
+
+    @admin.display(description="Record", ordering="object_repr")
+    def what(self, obj):
+        kind = obj.object_type.split(".")[-1] if obj.object_type else ""
+        return format_html("{} {}", kind, obj.object_repr).strip() or "-"
+
+    @admin.display(description="What changed")
+    def what_changed(self, obj):
+        rows = []
+        for key, value in (obj.changes or {}).items():
+            label = str(key).replace("_", " ").capitalize()
+            if isinstance(value, dict) and set(value) == {"from", "to"}:
+                rows.append(format_html('<li><strong>{}</strong> <span class="audit-from">{}</span> <span aria-hidden="true">&rarr;</span><span class="visually-hidden">changed to</span> <span class="audit-to">{}</span></li>',
+                                        label, value["from"] if value["from"] not in ("", None) else "(empty)", value["to"] if value["to"] not in ("", None) else "(empty)"))
+            elif value in ("", None, [], {}):
+                continue
+            else:
+                rows.append(format_html("<li><strong>{}</strong> {}</li>", label, value))
+        if not rows:
+            return "No field changes recorded."
+        return format_html('<ul class="audit-changes">{}</ul>', mark_safe("".join(rows)))
 
     def has_add_permission(self, request):
         return False

@@ -260,3 +260,21 @@ a:focus-visible, button:focus-visible, input[type=submit]:focus-visible, .button
 /* The two actions on the "no access" page match in size and sit on one line. */
 body.login .submit-row { height: auto; padding: .8rem; display: flex; gap: .6rem; justify-content: center; align-items: center; flex-wrap: wrap; }
 body.login .submit-row input[type=submit], body.login .submit-row a.button { box-sizing: border-box; font: 700 1rem/1.2 var(--font-body); height: 2.6rem; padding: 0 1.2rem; margin: 0; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: var(--maroon); color: #fff; border: 0; border-radius: 10px; cursor: pointer; }
+
+/* The record list in the dark sidebar: every row is transparent so the light link text stays readable.
+   (Django paints the table rows white and cream by default.) */
+#nav-sidebar .module tr, #nav-sidebar .module tbody tr, #nav-sidebar .module tr:nth-child(odd), #nav-sidebar .module tr:nth-child(even),
+.staff-nav-admin .module tr, .all-records .module tr { background: transparent !important; }
+#nav-sidebar .module tr:hover, .all-records .module tr:hover { background: var(--dark-raised) !important; }
+#nav-sidebar .module tr.current-model, #nav-sidebar .module tr.current-model:hover { background: var(--maroon) !important; }
+
+/* Read-only record pages (audit log and other view-only screens): label on the left, value on the right,
+   both starting on the same line, with help text under the value. */
+body.bo-admin fieldset.module .form-row .flex-container { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); column-gap: 1rem; align-items: start; }
+body.bo-admin fieldset.module .form-row .flex-container > label { margin: 0; padding: .45rem 0; line-height: 1.5; }
+body.bo-admin fieldset.module .form-row .flex-container > .readonly { padding: .45rem 0; line-height: 1.5; overflow-wrap: anywhere; }
+body.bo-admin fieldset.module .form-row .help { grid-column: 2; margin: 0; padding: 0 0 .25rem; }
+form .aligned ul.audit-changes, ul.audit-changes { margin: 0 !important; padding: 0; list-style: none; display: grid; gap: .35rem; }
+ul.audit-changes li { padding: .4rem .7rem; background: var(--cream); border: 1px solid var(--line); border-radius: 8px; }
+ul.audit-changes .audit-from { color: var(--brown-muted); text-decoration: line-through; }
+ul.audit-changes .audit-to { font-weight: 700; color: var(--green); }

@@ -370,3 +370,18 @@ class AccessDeniedGivesNothingAway(TestCase):
     def test_back_office_records_redirect_to_the_neutral_page(self):
         r = self.client.get("/backoffice/orders/order/", follow=True)
         self.assertNeutral(r)
+
+
+class AuditLogPages(TestCase):
+    def test_record_page_reads_as_plain_facts(self):
+        from django.contrib.auth import get_user_model
+        from core.models import AuditLog
+        admin_user = get_user_model().objects.create_superuser(email="boss@example.com", password="Str0ng-pass-77", full_name="Boss")
+        entry = AuditLog.objects.create(user=admin_user, action="order.status", object_type="orders.Order", object_id="3",
+                                        object_repr="AOS1", changes={"status": {"from": "paid", "to": "confirmed"}, "note": ""})
+        self.client.force_login(admin_user)
+        page = self.client.get(f"/backoffice/core/auditlog/{entry.pk}/change/").content.decode()
+        for text in ("Boss", "Order AOS1", "paid", "confirmed"):
+            self.assertIn(text, page)
+        self.assertNotIn('{"status"', page)
+        self.assertEqual(self.client.get("/backoffice/core/auditlog/").status_code, 200)

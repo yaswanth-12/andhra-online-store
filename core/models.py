@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from core.validators import IMAGE_VALIDATORS
 
@@ -221,4 +222,5 @@ class AuditLog(models.Model):
 
     def __str__(self):
         who = self.user or self.actor or "system"
-        return f"{self.timestamp:%Y-%m-%d %H:%M} {who} {self.action} {self.object_repr}"
+        when = timezone.localtime(self.timestamp) if timezone.is_aware(self.timestamp) else self.timestamp
+        return f"{when:%Y-%m-%d %H:%M} {who} {self.action} {self.object_repr}".strip()
