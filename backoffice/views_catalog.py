@@ -250,7 +250,7 @@ def matrix_set(request):
         try:
             new_price = Decimal(price) if price else None
         except InvalidOperation:
-            return JsonResponse({"ok": False, "error": "Invalid price"}, status=400)
+            return JsonResponse({"ok": False, "error": "Enter the price as a number, for example 120 or 120.50."}, status=400)
         if rule is None:
             rule = ProductAvailability(product=product, **{field: target}, is_available=True)
         rule.price_override = new_price

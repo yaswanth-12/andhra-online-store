@@ -10,6 +10,7 @@
   <div class="body">
     <p class="meta">{% if product.is_vegetarian %}<span class="veg-mark" title="Vegetarian"></span><span class="visually-hidden">Vegetarian</span> {% endif %}{{ product.category.name }}</p>
     <h3><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></h3>
+    {% if product.short_description %}<p class="preview">{{ product.short_description }}</p>{% endif %}
     <div>{% spice product.spice_level %}</div>
     <div class="price-row">
       {% if o.from_price is not None %}
