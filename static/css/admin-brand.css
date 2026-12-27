@@ -257,3 +257,6 @@ a:focus-visible, button:focus-visible, input[type=submit]:focus-visible, .button
   body.bo-admin #changelist-filter { position: static; order: -1; }
   body.bo-admin #changelist-filter details { display: inline-block; vertical-align: top; min-width: 11rem; border-top: 0; }
 }
+/* The two actions on the "no access" page match in size and sit on one line. */
+body.login .submit-row { height: auto; padding: .8rem; display: flex; gap: .6rem; justify-content: center; align-items: center; flex-wrap: wrap; }
+body.login .submit-row input[type=submit], body.login .submit-row a.button { box-sizing: border-box; font: 700 1rem/1.2 var(--font-body); height: 2.6rem; padding: 0 1.2rem; margin: 0; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: var(--maroon); color: #fff; border: 0; border-radius: 10px; cursor: pointer; }

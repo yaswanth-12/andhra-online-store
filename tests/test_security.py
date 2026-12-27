@@ -338,3 +338,35 @@ class PasswordGuessing(TestCase):
         r = post(PW)  # even the right password is refused while locked
         self.assertContains(r, "Too many sign-in attempts")
         self.assertNotIn("_auth_user_id", c.session)
+
+
+class AccessDeniedGivesNothingAway(TestCase):
+    """A signed-in customer who opens a staff area sees one neutral message, never account details."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.user = get_user_model().objects.create_user(
+            email="secret.person@example.com", phone="9876512345", full_name="Secret Person", password="Str0ng-pass-77")
+        self.client.force_login(self.user)
+
+    def assertNeutral(self, response):
+        body = response.content.decode()
+        for detail in ("secret.person", "Secret Person", "9876512345", "authenticated as", "None"):
+            self.assertNotIn(detail, body)
+        self.assertIn("have access to this page", body.replace("&#x27;", "'"))
+
+    def test_back_office_login_page(self):
+        r = self.client.get("/backoffice/login/?next=/backoffice/", follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertNeutral(r)
+        self.assertContains(r, "Sign out")
+
+    def test_staff_pages(self):
+        for url in ("/staff/", "/staff/orders/"):
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 403)
+            self.assertNeutral(r)
+
+    def test_back_office_records_redirect_to_the_neutral_page(self):
+        r = self.client.get("/backoffice/orders/order/", follow=True)
+        self.assertNeutral(r)

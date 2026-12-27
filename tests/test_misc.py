@@ -168,7 +168,7 @@ class StaffPagesForCustomers(TestCase):
         with self.assertLogs("django.request", "WARNING") as logs:
             r = self.client.get("/staff/orders/")
         self.assertEqual(r.status_code, 403)
-        self.assertContains(r, "This page is for staff", status_code=403)
+        self.assertContains(r, "You don't have access to this page", status_code=403)
         self.assertTrue(all("Traceback" not in m for m in logs.output))
         r = self.client.post("/account/logout/", {"next": "/account/login/?mode=password&next=/staff/orders/"})
         self.assertRedirects(r, "/account/login/?mode=password&next=/staff/orders/", fetch_redirect_response=False)
