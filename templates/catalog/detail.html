@@ -88,7 +88,7 @@
     <h2 id="rev-h">Customer reviews</h2>
     {% for r in reviews %}
       <article class="review"><div class="row">{{ r.rating|stars }}<strong>{{ r.title }}</strong>{% if r.is_verified_purchase %}<span class="badge badge-green">Verified purchase</span>{% endif %}</div>
-      <p style="margin:.25rem 0">{{ r.body }}</p><p class="small muted">{{ r.user.get_short_name }}, {{ r.created_at|date:"j M Y" }}</p></article>
+      <blockquote class="review-quote">&ldquo;{{ r.body }}&rdquo;</blockquote><p class="small muted">{{ r.user.get_short_name }}, {{ r.created_at|date:"j M Y" }}</p></article>
     {% empty %}<p class="muted">No reviews yet.</p>{% endfor %}
     {% if can_review %}
       <details class="card" style="margin-top:1rem"><summary><strong>Write a review</strong></summary>

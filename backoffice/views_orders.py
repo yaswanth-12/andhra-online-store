@@ -193,7 +193,7 @@ def order_action(request, number):
                 audit.log("order.request", order, {"kind": req.kind, "decision": req.status}, user=request.user)
             messages.success(request, f"Request {req.get_status_display().lower()}.")
         else:
-            messages.error(request, "Unknown action.")
+            messages.error(request, "That action is not available for this order. Reload the page and try again.")
     except (lifecycle.TransitionError, services.CheckoutBlocked, KeyError, InvalidOperation) as e:
         messages.error(request, str(e) or "That action could not be completed.")
     from core.utils import safe_next
